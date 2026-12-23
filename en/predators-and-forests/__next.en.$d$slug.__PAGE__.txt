@@ -1,0 +1,112 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/1ujv-ag9t1f84.js"
+3:I[78681,["$2"],"default"]
+4:I[42076,["$2"],"default"]
+d:"/_next/static/chunks/09v41trs5zolb.js"
+e:I[67155,["$d"],""]
+f:I[34504,["$d"],"LanguageMenu"]
+17:"ViewportBoundary"
+18:I[26908,["$2"],"$17"]
+19:"MetadataBoundary"
+1a:I[26908,["$2"],"$19"]
+1b:"$Sreact.suspense"
+1c:I[16493,["$2"],"IconMark"]
+:HL["/_next/static/chunks/2zd0_63v5l3qi.css","style"]
+:HL["https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Long+Cang&display=swap","style"]
+6:X
+6:C
+7:X
+10:T1aed,<p>I once read a story about an underwater forest, in the Aleutian Islands of Alaska.</p>
+<p>Around some of those islands, kelp grows on the seabed as thick as a forest on land. Around others, the seabed is almost bare.</p>
+<p>Researchers noticed one important difference between these waters: the number of sea otters.</p>
+<p>I stopped there for a moment to think. If most of the otters disappeared, would there be more kelp, less kelp, or about the same?</p>
+<p>Sea otters are predators, and they eat a great deal every day, but they don’t eat kelp. Looking only that far, I could easily decide that fewer otters would hardly matter to the kelp.</p>
+<h2><span>The secret is in the urchins</span></h2><p>In 1974 the ecologists James Estes and John Palmisano published <a href="https://doi.org/10.1126/science.185.4156.1058" target="_blank" rel="noopener noreferrer">a study of these waters</a> in <em>Science</em>. They compared islands with otters and islands without, and found that otters keep the number of grazers such as sea urchins in check. Once the otters are gone, the algae are grazed much harder, until whole beds of them are destroyed.</p>
+<p>So there was an urchin in between. Otters eat urchins, and urchins eat kelp:</p>
+<div class="noted"><p>Fewer otters<br>↓<br>More urchins<br>↓<br>Less kelp<br>↓<br>The underwater forest declines</p>
+<aside class="note" aria-label="Note"><svg viewBox="0 0 14 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 0.6C4 2.4 9 2.3 13 0.8M10.4 4.5L13.6 99.4M1 96L12.6 99.2"/></svg><span>cause and effect</span></aside></div><h2><span>Effects one step removed</span></h2><p>I usually look for direct causes. A affects B, so to change B, I go and move A.</p>
+<p>Otters and kelp have no direct link like that. The effect travels through the urchins. I tried writing it down with plus and minus signs:</p>
+<ul>
+<li>Otters on urchins: a negative effect (−)</li>
+<li>Urchins on kelp: a negative effect (−)</li>
+<li>Otters on kelp, along this path: a positive effect (− × − = +)</li>
+</ul>
+<p>Two things that each hold something back, joined together, turn into help. The signs only show direction. I can’t use them to work out how much kelp there is in the sea.</p>
+<p>Then I thought of an example closer to daily life. Say I open a restaurant, and more and more customers come, yet profit goes down. If I only look at “more customers, more income”, it makes no sense. But if there are so many customers that the kitchen can’t keep up, then refunds, waste and lost regulars all grow too, and those indirect losses can outweigh the extra money.</p>
+<p>It is a different story from the otters, but the causes are arranged in a similar way. Now, when I look at something, I also ask which relationships it changed, besides what it did directly.</p>
+<h2><span>The otters came back. Then what?</span></h2><p>Knowing all this, I could easily jump to a new conclusion: bring the otters back, and the forest will recover.</p>
+<p>Later I came across <a href="https://doi.org/10.3354/meps199271" target="_blank" rel="noopener noreferrer">a study of the Semichi Islands</a> from 2000. Otters had been gone from there for more than a hundred years, and only reappeared in the early 1990s. About seven years later, the biomass of urchins and the density of kelp had both changed only slightly.</p>
+<p>The otters themselves hadn’t settled either. They grew to about 400 in 1994, then fell to about 100 in 1997. The study notes that how many otters there are, and how long they stay, both affect how much they can do.</p>
+<p>So being able to draw a chain of causes doesn’t mean I know how strong it is, or that it still holds somewhere else. When I have just learned a new idea, the mistake I make most easily is probably trying to fit it onto everything I see.</p>
+<h2><span>Trying it on code</span></h2><p>I wanted to practise once more on something I know better.</p>
+<p>Suppose a company drops code review to shorten its development cycle. A month later, the number of features delivered each week has gone from 10 to 7.</p>
+<p>My first reaction would be to blame the missing reviews. But I only have two facts: review was dropped, and fewer features were delivered. One came after the other, which doesn’t yet show that the first caused the second.</p>
+<p>So I write down a few possibilities first:</p>
+<ul>
+<li><strong>Code quality dropped</strong>. No review → more defects → more time on rework and maintenance → less time for new features → fewer delivered.</li>
+<li><strong>Requirements got more complex</strong>. Each feature takes longer → fewer features in the same time.</li>
+<li><strong>Both at once</strong>. Requirements got more complex, nobody was reviewing, and the complex code produced even more defects.</li>
+</ul>
+<p>I can’t tell which is right by thinking alone. I have to look for the traces each one would leave.</p>
+<p>If code quality dropped, defects after release and time spent on rework would go up, and features of similar difficulty would take longer too. If requirements got more complex, each one would take more work, defects and rework might not change much, and features of similar difficulty should go about as fast as before.</p>
+<p>Now suppose I have these numbers:</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th align="right">Before</th>
+<th align="right">After</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Team hours per week</td>
+<td align="right">100h</td>
+<td align="right">100h</td>
+</tr>
+<tr>
+<td>Review</td>
+<td align="right">10h</td>
+<td align="right">0h</td>
+</tr>
+<tr>
+<td>Fixes and rework</td>
+<td align="right">10h</td>
+<td align="right">30h</td>
+</tr>
+<tr>
+<td>New feature work</td>
+<td align="right">80h</td>
+<td align="right">70h</td>
+</tr>
+<tr>
+<td>Features per week</td>
+<td align="right">10</td>
+<td align="right">7</td>
+</tr>
+</tbody></table>
+<p>Ten hours of review saved, twenty more hours of rework. It looks as if the first guess was right.</p>
+<p>But feature time only fell by 12.5%, while features fell by 30%. The time lost to rework can’t explain a gap that big, so requirements may have become more complex as well. I also need to compare tasks of similar difficulty, not just count features.</p>
+<p>To be more certain, I would have one team bring review back while another team in similar conditions stays as it is. After a while, I would compare their defect rates, rework time and how fast they deliver similar features. Only if the team with review clearly improves and the other doesn’t would I trust the first guess more.</p>
+<p>Writing this, I thought of that stretch of sea again.</p>
+<p>“The otters vanished, and the forest vanished with them” is a good story, and I like it a lot. But the otters of the Semichi Islands remind me that between an explanation that makes sense and one that is true, there is still a test to run.</p>
+c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","main",null,{"className":"page","children":[["$","link",null,{"rel":"stylesheet","href":"https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Long+Cang&display=swap","precedence":"default"}],["$","nav",null,{"className":"crumb","children":[["$","$Le",null,{"href":"/en/","children":"Leo"}],["$","$Lf",null,{"lang":"en","slug":"predators-and-forests"}]]}],["$","article",null,{"className":"article","children":[["$","header",null,{"children":[["$","h1",null,{"children":"Could a forest vanish because its predators did?"}],["$","time",null,{"dateTime":"2026-12-23 23:00","children":"December 23, 2026"}]]}],["$","div",null,{"className":"prose","dangerouslySetInnerHTML":{"__html":"$10"}}],"$L11"]}],"$L12"]}],["$L13","$L14"],"$L15"]}],"p":"$@16","v":null,"s":"$7"}}]]
+a:[["children",{"s":{"n":"slug","t":"d","k":"predators-and-forests","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}]}]]}],"p":"$@b","v":"$6","s":"$7"},"c":"$Qc"}]]
+8:[["children",{"s":"en","h":112,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2zd0_63v5l3qi.css","precedence":"next"}]],["$","html",null,{"lang":"en","className":"GJ8n1W_variable","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"try{if(sessionStorage.getItem(\"raven-seen\"))document.documentElement.classList.add(\"seen\");else sessionStorage.setItem(\"raven-seen\",\"1\");if(sessionStorage.getItem(\"raven-trip\")){sessionStorage.removeItem(\"raven-trip\");document.documentElement.classList.add(\"trip\")}}catch(e){}"}}]}],["$","body",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}]}]}]]}]]}],"p":"$@9","v":null,"s":"$7"},"c":"$Qa"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]]}],"p":"$@5","v":"$6","s":"$7"},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Could a forest vanish because its predators did? - Leo"}],["$","meta","1",{"name":"description","content":"From sea otters, urchins and kelp to effects that arrive one step removed."}],["$","link","2",{"rel":"canonical","href":"https://liuhuanjun.top/en/predators-and-forests/"}],["$","link","3",{"rel":"alternate","hrefLang":"zh-CN","href":"https://liuhuanjun.top/predators-and-forests/"}],["$","link","4",{"rel":"alternate","hrefLang":"en","href":"https://liuhuanjun.top/en/predators-and-forests/"}],["$","link","5",{"rel":"icon","href":"/icon.svg?icon.1ddxyol9f6nqi.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1c","6",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$7"}},"u":"$@1e","b":"wOkd9tHsj2nywlnS72d5I"}
+1f:I[92026,["$d"],"Notes"]
+20:I[26908,["$2"],"OutletBoundary"]
+:HL["/_next/static/chunks/0iz5_-v54gdli.css","style"]
+11:["$","$L1f",null,{}]
+12:["$","footer",null,{"className":"more","children":["$","div",null,{"className":"work","data-list":"","children":["$undefined",[["$","section","More posts",{"data-in":"","data-bare":"","style":{"--i":0},"children":[["$","h2",null,{"children":"More posts"}],["$","ul",null,{"children":[["$","li","Ibo, for finishing the sentence myself",{"children":[["$","div",null,{"className":"line","children":[["$","$Le",null,{"href":"/en/ibo/","children":[["$","span",null,{"className":"name","children":"Ibo, for finishing the sentence myself"}],[["$","span",null,{"className":"comma","children":", "}],["$","span",null,{"className":"note","children":"From looking up a line in English docs to writing my own English to an AI, I made myself a translation tool called Ibo."}]]]}],["$","span",null,{"className":"when","children":"Dec 2026"}]]}],"$undefined"]}],["$","li","Asaki, a place to outsource my thoughts",{"children":[["$","div",null,{"className":"line","children":[["$","$Le",null,{"href":"/en/asaki/","children":[["$","span",null,{"className":"name","children":"Asaki, a place to outsource my thoughts"}],[["$","span",null,{"className":"comma","children":", "}],["$","span",null,{"className":"note","children":"Handing the small things I keep thinking about to Asaki, and feeling a year again as thirty-six periods of ten days."}]]]}],["$","span",null,{"className":"when","children":"Nov 2026"}]]}],"$undefined"]}]]}]]}]]]}]}]
+13:["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0iz5_-v54gdli.css","precedence":"next"}]
+14:["$","script","script-0",{"src":"/_next/static/chunks/09v41trs5zolb.js","async":true}]
+15:["$","$L20",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@21"}]}]
+7:300
+21:null
+1e:true
+7:C
+b:"$undefined"
+9:"$undefined"
+5:"$undefined"
+1d:"$undefined"
+16:"$undefined"

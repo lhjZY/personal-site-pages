@@ -2,19 +2,24 @@
 // the sentences of the post, and the review follows the app's own rules (core/learn).
 // The page around the popup talks to it through window.ibo.
 (() => {
+  // `?lang=en` runs the popup in English. As in the app, a check then explains itself in English and
+  // restates the sentence instead of translating it; translations are into Chinese either way.
+  const locale = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "zh-CN";
+  const t = (zh, en) => (locale === "en" ? en : zh);
+
   const LATENCY = { translation: 900, grammar: 3000, refine: 1700 };
 
   const quote = { text: "Life’s shit but I’m loving it.", meaning: "日子过得一团糟，可我还挺喜欢的。" };
   const draft = "How I can imporve my English?";
-  const spoken = { text: "How can I improve my spoken English?", meaning: "我该如何提高英语口语？" };
+  const spoken = { text: "How can I improve my spoken English?", meaning: "我该如何提高英语口语？", restated: "What can I do to speak English better?" };
   const best = { text: "The best way to learn a language is to use it every day.", meaning: "学习一门语言最好的办法，是每天都用它。" };
 
   // The highlighted runs are what the app's text.CorrectionSegments returns for these sentences.
   const plain = (Text) => ({ Text, Changed: false });
   const changed = (Text) => ({ Text, Changed: true });
   const issues = [
-    { Original: "I can", Replacement: "can I", Explanation: "直接提问时，can 要放在主语 I 前面。" },
-    { Original: "imporve", Replacement: "improve", Explanation: "拼写错误，r 和 o 的位置写反了。" },
+    { Original: "I can", Replacement: "can I", Explanation: t("直接提问时，can 要放在主语 I 前面。", "In a direct question, can comes before the subject I.") },
+    { Original: "imporve", Replacement: "improve", Explanation: t("拼写错误，r 和 o 的位置写反了。", "Spelling: the r and the o were swapped.") },
   ];
   const checked = (text, meaning, diff, list) => ({
     text,
@@ -23,15 +28,15 @@
   });
   const corrected = checked(
     "How can I improve my English?",
-    "我该如何提高英语水平？",
+    t("我该如何提高英语水平？", "What can I do to get better at English in general?"),
     [plain("How can "), changed("I improve"), plain(" my English?")],
     issues,
   );
   const clarified = checked(
     spoken.text,
-    spoken.meaning,
+    t(spoken.meaning, spoken.restated),
     [plain("How can "), changed("I improve"), plain(" my "), changed("spoken"), plain(" English?")],
-    [...issues, { Original: "my English", Replacement: "my spoken English", Explanation: "补上 spoken，明确指英语口语。" }],
+    [...issues, { Original: "my English", Replacement: "my spoken English", Explanation: t("补上 spoken，明确指英语口语。", "Adds spoken, so it asks about speaking.") }],
   );
 
   const word = (text, ipa, gloss) => ({ text, ipa, gloss });
@@ -55,7 +60,7 @@
   const emit = (name, payload) => (listeners[name] || []).forEach((listener) => listener(payload));
 
   // ── Workspace ─────────────────────────────────────────────────────────
-  const state = { engine: "edge", aiProvider: "deepseek", split: false, locale: "zh-CN", theme: "system", pinned: false, limit: 4000 };
+  const state = { engine: "edge", aiProvider: "deepseek", split: false, locale, theme: "system", pinned: false, limit: 4000 };
 
   async function run(source, mode, refinement) {
     const text = source.trim();
@@ -64,8 +69,8 @@
     if (mode === "grammar" && text === draft) return { mode, engine, ...(refinement ? clarified : corrected) };
     const known = [quote, spoken, best].find((s) => s.text === text);
     if (mode === "translation" && known) return { mode, engine, text: known.meaning };
-    if (mode === "grammar" && known) return { mode, engine, ...checked(text, known.meaning, [plain(text)], []) };
-    return { mode, error: "演示里没有准备这句话的结果。" };
+    if (mode === "grammar" && known) return { mode, engine, ...checked(text, t(known.meaning, known.restated ?? text), [plain(text)], []) };
+    return { mode, error: t("演示里没有准备这句话的结果。", "The demo has no result prepared for this sentence.") };
   }
 
   // Reads with the browser's own voice; no audio is returned, so the page only waits for the end.
@@ -89,7 +94,7 @@
     if (!existed) saved.set(source, "");
     setTimeout(() => emit("learn:changed", learnState()));
     return {
-      message: existed ? "已在词汇本中" : "已加入词汇本",
+      message: existed ? t("已在词汇本中", "Already in notebook") : t("已加入词汇本", "Added to notebook"),
       undo: existed ? "" : source,
       entry: source,
       askNote: true,
@@ -100,13 +105,22 @@
   function remove(source) {
     saved.delete(source);
     setTimeout(() => emit("learn:changed", learnState()));
-    return { message: "已从词汇本移除" };
+    return { message: t("已从词汇本移除", "Removed from notebook") };
   }
 
   // ── Review ────────────────────────────────────────────────────────────
-  const titles = { translation: "中文", dictation: "听写", correction: "改错", building: "连词成句" };
-  const gradeNames = { again: "再来一次", hard: "有点吃力", good: "记住了", easy: "很熟练" };
-  const entries = [{ ...spoken, note: "想问 AI 的一句话" }, { ...quote, note: "看《克拉克森的农场》时遇到的" }, best];
+  const titles = {
+    translation: t("中译英", "Chinese to English"),
+    dictation: t("听写", "Dictation"),
+    correction: t("改错", "Correction"),
+    building: t("连词成句", "Sentence building"),
+  };
+  const gradeNames = { again: t("再来一次", "Again"), hard: t("有点吃力", "Hard"), good: t("记住了", "Good"), easy: t("很熟练", "Easy") };
+  const entries = [
+    { ...spoken, note: t("想问 AI 的一句话", "Something I wanted to ask an AI") },
+    { ...quote, note: t("看《克拉克森的农场》时遇到的", "From Clarkson’s Farm") },
+    best,
+  ];
   const accepts = {
     translation: () => true,
     dictation: () => true,
@@ -213,8 +227,8 @@
     return out;
   }
   function gradeText() {
-    if (session.retrying) return "再练一遍";
-    if (session.grade === "again") return "再来一次";
+    if (session.retrying) return t("再练一遍", "Practice");
+    if (session.grade === "again") return t("再来一次", "Try again");
     const name = { easy: "Perfect", good: "Great", hard: "Good" }[session.grade];
     return session.combo > 1 ? `${name} × ${session.combo}` : name;
   }
@@ -231,14 +245,14 @@
     };
     return {
       ...common, paused: s.paused, retrying: s.retrying, stepIndex: s.step, stepCount: s.steps.length,
-      prompt: exercise === "dictation" ? "" : step.prompt, entryID: s.entry.text, text: s.entry.text, note: s.entry.note, groupName: "默认",
+      prompt: exercise === "dictation" ? "" : step.prompt, entryID: s.entry.text, text: s.entry.text, note: s.entry.note, groupName: t("默认", "Default"),
       slots: slots(step.text), confirmed: s.confirmed, words: words().length, typed: s.typed, mistakes: s.mistakes, ...answered,
     };
   }
   const reviewView = () => ({
     exercises: Object.entries(titles).map(([mode, title]) => ({ mode, title, selected: mode === exercise })),
-    exercise, exerciseName: titles[exercise], scope: "all", scopeName: "词汇本", allCount: entries.length,
-    groups: [{ id: "", name: "默认", count: entries.length }],
+    exercise, exerciseName: titles[exercise], scope: "all", scopeName: t("词汇本", "The notebook"), allCount: entries.length,
+    groups: [{ id: "", name: t("默认", "Default"), count: entries.length }],
     state: "reviewing", showNote: true, speakAfterAnswer: false, session: sessionView(),
   });
 
