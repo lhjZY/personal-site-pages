@@ -1,0 +1,1025 @@
+/* The popup, sized after the macOS WorkspaceView: a 38px header, a 190px
+   source section with a 126px editor, the mode toolbar, then the response.
+   Tokens and shared controls are in base.css. Text sizes: 12px for labels
+   and meta, 13px for text, 15px for the app's name. */
+:root {
+  --surface: color-mix(in srgb, var(--gray-1) 76%, transparent);
+}
+/* Reduce Transparency (macOS) or transparency effects off (Windows): an
+   opaque surface over the window material, switched live (app.js). */
+:root.opaque {
+  --surface: var(--gray-1);
+}
+/* The window is 560 or 880 wide and takes the page's height, which the
+   page tells Go (app.js); past the screen's height the page scrolls. The
+   surface is on the root, so a window a moment taller than its content
+   shows the surface, not a blank area. */
+html {
+  background: var(--surface);
+  overflow-y: auto;
+}
+body {
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Header: the app's logo, drag handle, then split, engine, pin,
+   widen, close. */
+header {
+  --app-region: drag;
+  position: relative;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 14px;
+  border-bottom: 0.5px solid var(--gray-6);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+}
+.brand-logo {
+  display: block;
+  height: 22px;
+}
+.brand-logo img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+.handle {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 16px;
+  height: 10px;
+  margin-left: -8px;
+  fill: var(--gray-11);
+  opacity: 0.7;
+}
+header button,
+.menu {
+  --app-region: no-drag;
+}
+
+button.icon {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--gray-12);
+  border-radius: 6px;
+}
+button.icon:hover:not(:disabled) {
+  background: var(--gray-4);
+}
+button.icon:disabled {
+  opacity: 0.4;
+}
+button.icon[aria-pressed="true"] {
+  color: var(--gray-12);
+  background: var(--gray-4);
+}
+button.icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button.icon img {
+  width: 18px;
+  height: 18px;
+}
+#ai-icon {
+  color: var(--gray-12);
+}
+
+.menu-anchor {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: 30px;
+  z-index: 2;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--gray-1);
+  border: 0.5px solid var(--gray-7);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+.menu button {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gray-12);
+  border-radius: 6px;
+  text-align: left;
+}
+.menu button:hover {
+  background: var(--gray-4);
+}
+.menu img,
+.menu svg {
+  width: 18px;
+  height: 18px;
+}
+.menu svg {
+  fill: none;
+  stroke: var(--gray-12);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.menu .check {
+  margin-left: auto;
+  color: var(--gray-12);
+}
+
+/* Source and response sections share the label row and action row. */
+section {
+  padding: 8px 16px;
+}
+.source {
+  height: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label-row {
+  height: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--gray-11);
+}
+.label-row .meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.label.heading {
+  font-weight: 600;
+  color: var(--gray-12);
+}
+.spinner {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--gray-6);
+  border-top-color: var(--gray-11);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .shimmer {
+    animation: none;
+  }
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  user-select: text;
+}
+#source {
+  height: 126px;
+  flex: none;
+}
+textarea::placeholder {
+  color: var(--gray-11);
+}
+.text-actions {
+  height: 22px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+.text-actions button.icon {
+  color: var(--gray-11);
+}
+
+/* Toolbar: the mode capsule on the left, the submit button on the right. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 0.5px solid var(--gray-6);
+}
+.modes {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--gray-3);
+  border: 0.5px solid var(--gray-6);
+  border-radius: 999px;
+}
+.mode {
+  height: 24px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gray-12);
+  border-radius: 999px; /* concentric with the capsule's 3px inset */
+}
+.mode:hover {
+  background: var(--gray-4);
+}
+.mode[aria-pressed="true"] {
+  background: var(--gray-5);
+}
+.mode svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kbd {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-11);
+  font-variant-numeric: tabular-nums;
+}
+/* A small capsule, as the macOS toolbar's glass button. */
+#review-primary,
+#submit {
+  min-width: 62px;
+  height: 26px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+#review-primary svg,
+#submit svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#submit #submit-stop {
+  fill: currentColor;
+}
+
+/* Errors sit under the toolbar, as on macOS. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 14px 10px;
+  padding: 10px;
+  font-size: 12px;
+  color: var(--orange-11);
+  background: var(--orange-3);
+  border-radius: 8px;
+}
+.notice svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.notice span {
+  flex: 1;
+  max-height: 44px;
+  overflow-y: auto;
+  user-select: text;
+}
+.notice button {
+  flex: none;
+  color: var(--orange-11);
+  font-weight: 600;
+  padding: 0;
+}
+
+/* Error details open under the notice. */
+.details {
+  margin: -4px 14px 10px;
+  padding: 10px;
+  font-size: 12px;
+  background: var(--gray-2);
+  border: 0.5px solid var(--gray-6);
+  border-radius: 8px;
+}
+.details p {
+  margin: 0;
+}
+.mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  user-select: text;
+}
+.details pre {
+  max-height: 220px;
+  margin: 8px 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  outline: none;
+}
+.details-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.details-foot .meta {
+  flex: 1;
+}
+
+.response {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 0.5px solid var(--gray-6);
+}
+.result {
+  position: relative;
+  min-height: 126px;
+  max-height: 420px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  outline: none;
+}
+.result.stale {
+  color: var(--gray-11);
+}
+.result .pending {
+  font-size: 12px;
+  color: var(--gray-11);
+}
+/* A translation being replaced by another engine or split. */
+.shimmer {
+  color: transparent !important;
+  background: linear-gradient(
+      90deg,
+      var(--purple-9), var(--pink-9), var(--orange-9), var(--green-9), var(--cyan-9), var(--blue-9),
+      var(--purple-9), var(--pink-9), var(--orange-9), var(--green-9), var(--cyan-9), var(--blue-9),
+      var(--purple-9)
+    )
+    0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 3s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* The text being checked, one word in focus at a time. */
+.focus-preview .w,
+.focus-preview .n {
+  filter: blur(0.45px);
+  opacity: 0.78;
+}
+.focus-preview .w {
+  transition:
+    filter 350ms ease-in-out,
+    opacity 350ms ease-in-out;
+}
+.focus-preview .w.on,
+.focus-preview.still span {
+  filter: none;
+  opacity: 1;
+}
+.focus-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.focus-frame.animate {
+  transition:
+    transform 350ms ease-in-out,
+    width 350ms ease-in-out,
+    height 350ms ease-in-out;
+}
+.focus-frame i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border: 0 solid color-mix(in srgb, var(--gray-12) 65%, transparent);
+}
+.focus-frame .tl {
+  left: 0;
+  top: 0;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+.focus-frame .tr {
+  right: 0;
+  top: 0;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+.focus-frame .bl {
+  left: 0;
+  bottom: 0;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+.focus-frame .br {
+  right: 0;
+  bottom: 0;
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.skeleton span {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--gray-4);
+}
+.skeleton span + span {
+  max-width: 260px;
+}
+.sentence {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 0.5px dashed var(--gray-6);
+}
+.sentence .texts {
+  flex: 1;
+  min-width: 0;
+}
+.sentence button.icon {
+  flex: none;
+  color: var(--gray-11);
+}
+.sentence:last-child {
+  border-bottom: 0;
+}
+.sentence .translation {
+  color: var(--gray-11);
+}
+
+.changed {
+  color: var(--green-11);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.meaning,
+.issue {
+  margin: 12px 0;
+}
+.meaning {
+  font-size: 12px;
+  color: var(--gray-11);
+}
+.issue {
+  padding: 10px;
+  background: var(--gray-3);
+  border-radius: 8px;
+}
+.clarifications {
+  margin: 12px 0;
+  font-size: 12px;
+  color: var(--gray-11);
+}
+.clarifications p {
+  margin: 4px 0 0;
+}
+.clarifications .title {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* A check's copy and read-aloud sit in the heading, after the engine. */
+.heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+}
+.heading-actions:empty {
+  display: none;
+}
+.heading-actions button.icon {
+  width: 20px;
+  height: 20px;
+  color: var(--gray-11);
+}
+.heading-actions button.icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ♡: outlined, filled once saved. */
+.heart svg {
+  fill: none;
+}
+.heart.saved {
+  color: var(--gray-12);
+}
+.heart.saved svg {
+  fill: currentColor;
+}
+
+/* The notebook's notice: a capsule at the bottom for two seconds. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--gray-12);
+  background: var(--gray-1);
+  border: 0.5px solid var(--gray-6);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+}
+.toast button {
+  padding: 0;
+  font-weight: 600;
+  color: var(--gray-12);
+}
+
+/* Where the text was met: one line beside the ♡ just pressed. */
+.scene {
+  position: fixed;
+  z-index: 3;
+  width: 300px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--gray-1);
+  border: 0.5px solid var(--gray-6);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.scene label {
+  font-size: 12px;
+  color: var(--gray-11);
+}
+.scene input {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--gray-1);
+  border: 0.5px solid var(--gray-7);
+  border-radius: 6px;
+  outline: none;
+  user-select: text;
+}
+.scene input:focus-visible {
+  border-color: var(--gray-8);
+}
+
+/* Pinned under a check: the clarification field, then Replace. */
+.grammar-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px;
+  border-top: 0.5px solid var(--gray-6);
+}
+.replace-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--orange-11);
+  user-select: text;
+}
+.replace-error svg,
+.replaced svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.replace-error svg {
+  margin-top: 2px;
+}
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+.clarify {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#clarification {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+#clarification::placeholder {
+  color: var(--gray-11);
+}
+#clarification:disabled::placeholder {
+  opacity: 0.7;
+}
+#refine {
+  color: var(--gray-11);
+}
+#refining {
+  margin: 0 7px;
+}
+.replaced {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--green-11);
+}
+button.small {
+  height: 24px;
+  padding: 0 10px;
+}
+#replace {
+  border-radius: 999px; /* the toolbar's capsule */
+}
+button.secondary.small {
+  border-radius: 6px;
+}
+.kbd-inline {
+  margin-left: 6px;
+  opacity: 0.7;
+}
+button:disabled {
+  opacity: 0.5;
+}
+
+/* ── Learn mode (ADR 0014) ─────────────────────────────────────────── */
+.progress {
+  margin-left: 4px;
+}
+.review-scope {
+  height: 24px;
+  max-width: 140px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--gray-12);
+  --app-region: no-drag;
+}
+.prompt {
+  height: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prompt-body {
+  height: 126px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+.prompt-body .text {
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.prompt-body .wrong {
+  text-decoration: underline dotted var(--red-11);
+  text-underline-offset: 4px;
+}
+.prompt-body .title {
+  font-size: 15px;
+  font-weight: 500;
+}
+.play {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--gray-12);
+  border: 0.5px solid var(--gray-7);
+  border-radius: 50%;
+}
+.play:hover {
+  background: var(--gray-4);
+}
+.play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.note-line {
+  height: 22px;
+  font-size: 12px;
+  color: var(--gray-11);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mode .title {
+  font-size: 12px;
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 0.5px solid var(--gray-6);
+}
+.answer-body {
+  min-height: 126px;
+  max-height: 420px;
+  overflow-y: auto;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.answer-body .detail {
+  color: var(--gray-11);
+}
+
+/* Word slots: typed straight into; the current word's underline is
+   near black, finished words grey, a wrong word red until edited. */
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 14px 12px;
+  padding: 8px 0;
+}
+.slot {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  font-size: 15px;
+}
+.slot .word {
+  position: relative;
+  display: inline-grid;
+  min-width: 22px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--gray-7);
+}
+.slot .word > * {
+  grid-area: 1 / 1;
+}
+.slot .ghost {
+  visibility: hidden;
+}
+.slot.done .ghost {
+  visibility: visible;
+  color: var(--gray-11);
+}
+.slot.current .word {
+  border-bottom: 2px solid var(--gray-12);
+  padding-bottom: 3px;
+}
+.slot.current .typed {
+  color: var(--gray-12);
+  white-space: pre;
+}
+.slot.current.wrong .word {
+  border-bottom-color: var(--red-11);
+}
+.slot.current.wrong .typed {
+  color: var(--red-11);
+}
+.slot .trailing,
+.slot.punctuation {
+  color: var(--gray-11);
+}
+
+/* After answering: the structure, one explanation line, the grade. */
+.answered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.answered .sentence-text {
+  font-size: 15px;
+  user-select: text;
+}
+.chunks.compact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 8px;
+  padding-top: 10px;
+}
+.chunks.compact .chunk {
+  position: relative;
+  padding: 12px 10px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  border: 0.5px solid color-mix(in srgb, var(--role) 90%, transparent);
+  border-radius: 10px;
+}
+.chunks.compact .chunk.selected {
+  background: color-mix(in srgb, var(--role) 14%, transparent);
+}
+.chunks.compact .role {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: #000;
+  background: var(--role);
+  border-radius: 999px;
+}
+.chunks.compact .chunk[data-role="adverbial"] .role {
+  color: #fff;
+}
+.chunks.compact .word {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--gray-12);
+  white-space: nowrap;
+}
+.chunks.compact .ipa,
+.chunks.compact .gloss {
+  font-size: 12px;
+  color: var(--gray-11);
+}
+.chunks.compact .ipa.ai {
+  font-style: italic;
+}
+.chunks.compact .text {
+  font-size: 15px;
+  font-weight: 500;
+}
+.chunks.compact .bar {
+  align-self: stretch;
+  height: 2px;
+  background: var(--role);
+  border-radius: 999px;
+}
+.chunk { --role: var(--gray-9); }
+.chunk[data-role="subject"] { --role: var(--blue-9); }
+.chunk[data-role="predicate"] { --role: var(--orange-9); }
+.chunk[data-role="object"] { --role: var(--purple-9); }
+.chunk[data-role="complement"] { --role: var(--pink-9); }
+.chunk[data-role="attributive"] { --role: var(--teal-9); }
+.chunk[data-role="adverbial"] { --role: var(--indigo-9); }
+.chunk[data-role="appositive"] { --role: var(--brown-9); }
+.explanation {
+  max-width: 480px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.explanation .role-name {
+  flex: none;
+  font-weight: 600;
+}
+.grade {
+  font-weight: 600;
+  color: var(--green-11);
+}
+.grade.again {
+  color: var(--red-11);
+}
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.summary .counts {
+  display: flex;
+  gap: 18px;
+}
+.summary .count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.summary .number {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.summary .label {
+  font-size: 12px;
+  color: var(--gray-11);
+}
+
+/* Keycap hints under the answer, clickable. */
+.key-hints {
+  height: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--gray-11);
+}
+.key-hint kbd {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: inline-grid;
+  place-items: center;
+  font: 12px ui-monospace, "SF Mono", Consolas, monospace;
+  border: 0.5px solid var(--gray-7);
+  border-radius: 4px;
+}
+.key-hint .keys {
+  display: inline-flex;
+  gap: 3px;
+}
+
+/* Collects typing for the current slot, keeping input methods; unseen. */
+.review-input {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+}

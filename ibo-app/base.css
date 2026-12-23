@@ -1,0 +1,69 @@
+/* Shared tokens, in the shadcn/ui neutral style (docs/ui-details-proposal.md):
+   Radix Gray for text, surfaces and the primary action, which is near
+   black on light and near white on dark; color only for meaning: green
+   for applied changes and corrections, red for errors, orange for
+   warnings. Steps follow the Radix usage guide: 1-2 backgrounds, 3-5
+   component states, 6-8 borders, 11-12 text and solid fills. The app's
+   appearance setting reaches pages as prefers-color-scheme
+   (mygo.Theme.SetSource), so the native window material and the page
+   always agree. */
+:root {
+  color-scheme: light;
+  --gray-1: #fcfcfc; --gray-2: #f9f9f9; --gray-3: #f0f0f0; --gray-4: #e8e8e8;
+  --gray-5: #e0e0e0; --gray-6: #d9d9d9; --gray-7: #cecece; --gray-8: #bbbbbb;
+  --gray-11: #646464; --gray-12: #202020;
+  --red-3: #feebec; --red-9: #e5484d; --red-11: #ce2c31;
+  --green-11: #218358;
+  --orange-3: #ffefd6; --orange-11: #cc4e00;
+  /* Step 9 of each hue, for the rainbow over a translation being replaced. */
+  --purple-9: #8e4ec6; --pink-9: #d6409f; --orange-9: #f76b15;
+  --green-9: #30a46c; --cyan-9: #00a2c7; --blue-9: #0090ff;
+  /* Step 9 of the grammar roles' hues, for sentence structure: blue
+     subject, orange predicate, purple object, pink complement, teal
+     attributive, indigo adverbial, brown appositive, gray other. */
+  --teal-9: #12a594; --indigo-9: #3e63dd; --brown-9: #ad7f58; --gray-9: #8d8d8d;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+  color-scheme: dark;
+  --gray-1: #111111; --gray-2: #191919; --gray-3: #222222; --gray-4: #2a2a2a;
+  --gray-5: #313131; --gray-6: #3a3a3a; --gray-7: #484848; --gray-8: #606060;
+  --gray-11: #b4b4b4; --gray-12: #eeeeee;
+  --red-3: #3b1219; --red-9: #e5484d; --red-11: #ff9592;
+  --green-11: #3dd68c;
+  --orange-3: #331e0b; --orange-11: #ff801f;
+}
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--gray-12);
+  font: 13px/1.55 -apple-system, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.meta { font-size: 12px; color: var(--gray-11); font-variant-numeric: tabular-nums; }
+.spacer { flex: 1; }
+[hidden] { display: none !important; }
+
+button {
+  font: inherit;
+  color: var(--gray-11);
+  background: transparent;
+  border: 0;
+  cursor: default;
+}
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gray-8); outline-offset: -1px; }
+/* The primary action: near black on light, near white on dark (about 15:1). */
+button.primary {
+  height: 26px; padding: 0 10px; font-size: 12px;
+  color: var(--gray-1); background: var(--gray-12); border-radius: 7px;
+}
+button.primary:hover { background: color-mix(in srgb, var(--gray-12) 88%, var(--gray-1)); }
+button.primary:disabled { background: var(--gray-5); color: var(--gray-11); }
+button.secondary {
+  height: 26px; padding: 0 10px; font-size: 12px;
+  color: var(--gray-12); background: var(--gray-3);
+  border: 0.5px solid var(--gray-7); border-radius: 7px;
+}
+button.secondary:hover { background: var(--gray-4); }
+button.danger { color: var(--red-11); }

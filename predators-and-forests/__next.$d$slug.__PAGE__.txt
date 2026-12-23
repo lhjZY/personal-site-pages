@@ -1,0 +1,109 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/1ujv-ag9t1f84.js"
+3:I[78681,["$2"],"default"]
+4:I[42076,["$2"],"default"]
+b:"/_next/static/chunks/3vctku07oucbe.js"
+c:I[67155,["$2","$b"],""]
+14:"ViewportBoundary"
+15:I[26908,["$2"],"$14"]
+16:"MetadataBoundary"
+17:I[26908,["$2"],"$16"]
+18:"$Sreact.suspense"
+19:I[16493,["$2"],"IconMark"]
+:HL["/_next/static/chunks/11gakd6cg7ek3.css","style"]
+:HL["https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Long+Cang&display=swap","style"]
+6:X
+9:X
+9:C
+d:T1903,<p>我读到过一个关于海底森林的故事，发生在阿拉斯加的阿留申群岛。</p>
+<p>那里有些岛屿附近，海底长着茂密的海带，像陆地上的森林一样。另一些岛屿附近，海底却十分荒凉。</p>
+<p>研究人员注意到，这些海域之间有一个重要区别：海獭的数量不同。</p>
+<p>读到这里，我先停下来想了想。如果海獭大量消失，海带会变多、变少，还是基本不受影响？</p>
+<p>海獭是捕食动物，每天要吃掉很多东西，但它不吃海带。只看这一层，我很容易觉得，海獭少了，海带大概不会有什么变化。</p>
+<h2><span>秘密在海胆身上</span></h2><p>1974 年，生态学家 James Estes 和 John Palmisano 在《Science》上发表了<a href="https://doi.org/10.1126/science.185.4156.1058" target="_blank" rel="noopener noreferrer">对这些海域的研究</a>。他们比较了有海獭和没有海獭的岛屿，发现海獭控制着海胆这类食草动物的数量。海獭一旦消失，海藻会被啃得更厉害，最后成片地毁掉。</p>
+<p>原来中间还隔着一个海胆。海獭吃海胆，海胆又吃海带，所以：</p>
+<div class="noted"><p>海獭减少<br>↓<br>海胆增加<br>↓<br>海带减少<br>↓<br>水下森林衰退</p>
+<aside class="note" aria-label="批注"><svg viewBox="0 0 14 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 0.6C4 2.4 9 2.3 13 0.8M10.4 4.5L13.6 99.4M1 96L12.6 99.2"/></svg><span>因果关系</span></aside></div><h2><span>隔着一层的影响</span></h2><p>我平时习惯找直接的因果关系。A 影响 B，想改变 B，就去动 A。</p>
+<p>海獭和海带之间没有这样直接的关系，影响是隔着海胆传过去的。我试着用正负号把它写下来：</p>
+<ul>
+<li>海獭对海胆：负向影响（−）</li>
+<li>海胆对海带：负向影响（−）</li>
+<li>海獭通过这条路径对海带：正向影响（− × − = +）</li>
+</ul>
+<p>两个抑制关系连在一起，结果变成了促进。这里的正负号只表示方向，我没法靠它算出海里到底有多少海带。</p>
+<p>我又想到一个离生活近一点的例子。假如我开了一家餐厅，客人越来越多，利润反而下降了。只盯着“客人多，收入就多”，我会想不通。可如果客人多到厨房忙不过来，退款、浪费和流失的老顾客跟着变多，这些间接的损失就可能超过多赚的钱。</p>
+<p>这和海獭的故事是两回事，因果的结构却有些像。现在再看一件事，除了它直接带来了什么，我还会想想，它改变了哪些关系。</p>
+<h2><span>海獭回来了，然后呢</span></h2><p>知道这些以后，我很容易得出一个新结论：只要让海獭回来，森林就能恢复。</p>
+<p>后来我看到 2000 年一项<a href="https://doi.org/10.3354/meps199271" target="_blank" rel="noopener noreferrer">关于塞米奇群岛的研究</a>。海獭在那里消失了一百多年，直到二十世纪九十年代初才重新出现。大约七年后，海胆的生物量和海带的密度都只有很小的变化。</p>
+<p>海獭自己的数量也没有稳住，1994 年增加到约 400 只，1997 年又降到约 100 只。研究里提到，海獭有多少、待了多久，都会影响它们能起多大的作用。</p>
+<p>所以，我能画出一条因果链，不等于我知道它有多强，也不等于换个地方它还成立。刚学到一个新道理的时候，我最容易犯的错，大概就是看什么都想往上套。</p>
+<h2><span>拿写代码的事试一试</span></h2><p>我想用自己更熟悉的事再练一遍。</p>
+<p>假设一家公司为了缩短开发周期，取消了代码审查。一个月后，每周交付的功能从 10 个降到了 7 个。</p>
+<p>我的第一反应会是，都怪取消了审查。但我手上其实只有两个事实：审查取消了，交付变少了。它们一前一后发生，还不能说明是前者造成了后者。</p>
+<p>于是我先写下几种可能：</p>
+<ul>
+<li><strong>代码质量下降了</strong>。取消审查 → 缺陷增多 → 返工和维护时间增加 → 新功能开发时间减少 → 交付下降。</li>
+<li><strong>需求变复杂了</strong>。单个功能耗时增加 → 同样的时间里，交付的功能变少。</li>
+<li><strong>两件事同时发生</strong>。需求变复杂，又没有人审查，复杂的代码里冒出更多缺陷。</li>
+</ul>
+<p>光靠想，我分不出哪个是对的，得去找它们各自会留下的痕迹。</p>
+<p>如果是代码质量下降，上线后的缺陷和返工时间会增加，难度相近的功能也会做得更慢。如果是需求变复杂，单个需求的工作量会增加，缺陷和返工不一定有明显变化，而难度相近的功能，速度应该和以前差不多。</p>
+<p>再假设我拿到了这样一组数据：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th align="right">取消前</th>
+<th align="right">取消后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>团队每周可用工时</td>
+<td align="right">100h</td>
+<td align="right">100h</td>
+</tr>
+<tr>
+<td>审查耗时</td>
+<td align="right">10h</td>
+<td align="right">0h</td>
+</tr>
+<tr>
+<td>修复与返工耗时</td>
+<td align="right">10h</td>
+<td align="right">30h</td>
+</tr>
+<tr>
+<td>新功能开发时间</td>
+<td align="right">80h</td>
+<td align="right">70h</td>
+</tr>
+<tr>
+<td>每周交付功能</td>
+<td align="right">10</td>
+<td align="right">7</td>
+</tr>
+</tbody></table>
+<p>省下了 10 小时审查，却多出 20 小时返工。看上去，第一种猜测是对的。</p>
+<p>可是开发时间只少了 12.5%，功能却少了 30%。光是返工占掉的时间，解释不了这么大的差距，需求可能也变复杂了。我还得拿难度相近的任务来比，不能只数功能的个数。</p>
+<p>如果想更确定一些，我会让一个团队恢复审查，另一个条件相近的团队先保持现状，过一段时间，再比较两边的缺陷率、返工时间和同类功能的交付速度。恢复审查的团队明显好转，另一边没有，我才会更相信第一种猜测。</p>
+<p>写到这里，我又想起了那片海。</p>
+<p>“海獭消失，森林也跟着消失”是个很好的故事，我很喜欢它。但塞米奇群岛的那些海獭提醒我，一个解释讲得通，离它真的成立，还差着一步验证。</p>
+a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","main",null,{"className":"page","children":[["$","link",null,{"rel":"stylesheet","href":"https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Long+Cang&display=swap","precedence":"default"}],["$","nav",null,{"className":"crumb","children":["$","$Lc",null,{"href":"/","children":"Leo"}]}],["$","article",null,{"className":"article","children":[["$","header",null,{"children":[["$","h1",null,{"children":"为什么一片森林的消失，可能与捕食者的消失有关？"}],["$","time",null,{"dateTime":"2026-12-23","children":"2026 年 12 月 23 日"}]]}],["$","div",null,{"className":"prose","dangerouslySetInnerHTML":{"__html":"$d"}}],"$Le"]}],"$Lf"]}],["$L10","$L11"],"$L12"]}],"p":"$@13","v":null,"s":"$6"}}]]
+7:[["children",{"s":{"n":"slug","t":"d","k":"predators-and-forests","s":[]},"h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}]}]]}],"p":"$@8","v":"$9","s":"$6"},"c":"$Qa"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/11gakd6cg7ek3.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/1ujv-ag9t1f84.js","async":true}]],["$","html",null,{"lang":"zh-CN","className":"_0bjUvq_variable","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"try{if(sessionStorage.getItem(\"raven-seen\"))document.documentElement.classList.add(\"seen\");else sessionStorage.setItem(\"raven-seen\",\"1\")}catch(e){}"}}]}],["$","body",null,{"children":["$","$L3",null,{"parallelRouterKey":"children","template":["$","$L4",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]]}]]}],"p":"$@5","v":null,"s":"$6"},"c":"$Q7"},"h":{"r":["$","$1","h",{"children":[null,["$","$L15",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L17",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"为什么一片森林的消失，可能与捕食者的消失有关？ - Leo"}],["$","meta","1",{"name":"description","content":"从海獭、海胆和海带，想到那些隔着一层的影响。"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.1ddxyol9f6nqi.svg","sizes":"any","type":"image/svg+xml"}],["$","$L19","3",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1a","v":null,"s":"$6"}},"u":"$@1b","b":"6zN-1GIS5BDDlkuoxlhe5"}
+1c:I[92026,["$2","$b"],"Notes"]
+1d:I[26908,["$2"],"OutletBoundary"]
+:HL["/_next/static/chunks/0iz5_-v54gdli.css","style"]
+e:["$","$L1c",null,{}]
+f:["$","footer",null,{"className":"more","children":["$","div",null,{"className":"work","data-list":"","children":["$undefined",[["$","section","更多文章",{"data-in":"","data-bare":"","style":{"--i":0},"children":[["$","h2",null,{"children":"更多文章"}],["$","ul",null,{"children":[["$","li","Ibo 我想自己把这句英文写完",{"children":[["$","div",null,{"className":"line","children":[["$","$Lc",null,{"href":"/ibo/","children":[["$","span",null,{"className":"name","children":"Ibo 我想自己把这句英文写完"}],[["$","span",null,{"className":"comma","children":"，"}],["$","span",null,{"className":"note","children":"从看英文文档时偶尔查一句，到和 AI 对话时自己写英文，我给自己做了一个翻译工具，叫 Ibo。"}]]]}],["$","span",null,{"className":"when","children":"2026 年 12 月"}]]}],"$undefined"]}],["$","li","Asaki 将我的思维外包",{"children":[["$","div",null,{"className":"line","children":[["$","$Lc",null,{"href":"/asaki/","children":[["$","span",null,{"className":"name","children":"Asaki 将我的思维外包"}],[["$","span",null,{"className":"comma","children":"，"}],["$","span",null,{"className":"note","children":"把反复惦记的琐事交给 Asaki，用三十六个十天重新感受一年。"}]]]}],["$","span",null,{"className":"when","children":"2026 年 11 月"}]]}],"$undefined"]}]]}]]}]]]}]}]
+10:["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0iz5_-v54gdli.css","precedence":"next"}]
+11:["$","script","script-0",{"src":"/_next/static/chunks/3vctku07oucbe.js","async":true}]
+12:["$","$L1d",null,{"children":["$","$18",null,{"name":"Next.MetadataOutlet","children":"$@1e"}]}]
+6:300
+1e:null
+1b:true
+6:C
+8:"$undefined"
+5:"$undefined"
+1a:"$undefined"
+13:"$undefined"
