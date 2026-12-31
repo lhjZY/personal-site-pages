@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>掌心玩具</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Radix colors: sand for text and the dock. Each toy brings its own ground: step 4 or 5 by day
+   (amber, pink, iris, sky, grass, mint), dark step 3 at night. */
+:root { color-scheme: light dark; --ink: #21201c; --dim: #63635e; --faint: #21201c38; --panel: #fdfdfc; --pick: #e9e8e6; --bloom: #ffee9c; --cake: #fbdcef; --pad: #dadcff; --eggs: #d1f0fa; --roots: #c9e8ca; --keys: #c8f4e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --ink: #eeeeec; --dim: #b5b3ad; --faint: #eeeeec38; --panel: #191918; --pick: #31312e; --bloom: #302008; --cake: #37172f; --pad: #202248; --eggs: #112840; --roots: #1b2a1e; --keys: #092c2b; }
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark; --ink: #eeeeec; --dim: #b5b3ad; --faint: #eeeeec38; --panel: #191918; --pick: #31312e; --bloom: #302008; --cake: #37172f; --pad: #202248; --eggs: #112840; --roots: #1b2a1e; --keys: #092c2b; }
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0; overflow: hidden }
+body {
+  color: var(--ink);
+  background: var(--bloom);
+  font: 700 16px/1.4 ui-rounded, "SF Pro Rounded", "PingFang SC", "Microsoft YaHei", sans-serif;
+  transition: background-color 250ms ease-out;
+  user-select: none; -webkit-user-select: none;
+}
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none }
+h1 { position: fixed; left: 24px; top: 20px; margin: 0; font-size: 20px; line-height: 44px; pointer-events: none }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent }
+button:focus-visible, #stage:focus-visible { outline: 2px solid #0090ff; outline-offset: 2px } /* blue 9 */
+#stage:focus-visible { outline-offset: -4px }
+#sound, #again { position: fixed; right: 16px; top: 20px; width: 44px; height: 44px; display: grid; place-items: center }
+#again { right: 64px }
+#sound[aria-pressed=true] .on, #sound[aria-pressed=false] .off { display: none }
+#pips { position: fixed; left: 50%; bottom: 136px; translate: -50%; display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; pointer-events: none }
+#pips li { width: 8px; height: 8px; border-radius: 50%; background: var(--faint) }
+#pips li.on { background: var(--ink) }
+nav { position: fixed; left: 0; right: 0; bottom: 24px; margin: 0 auto; width: fit-content; max-width: calc(100vw - 16px); display: flex; gap: 4px; padding: 6px; border-radius: 24px; background: var(--panel) }
+nav button { flex: 0 1 76px; min-width: 0; padding: 4px 0 8px; white-space: nowrap; border-radius: 18px; font-size: 13px; color: var(--dim) }
+nav button canvas { display: block; width: min(56px, 100%); height: auto; aspect-ratio: 1; margin: 0 auto }
+nav button[aria-current=true] { background: var(--pick); color: var(--ink) }
+@media (hover: hover) { nav button:hover { color: var(--ink) } }
+#fail { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center }
+#fail[hidden] { display: none }
+/* Inside an article: one toy, no title and no dock. */
+.embed h1, .embed nav { display: none }
+.embed #sound, .embed #again { top: 4px }
+.embed #sound { right: 4px }
+.embed #again { right: 44px }
+.embed #pips { bottom: 16px }
+.embed #stage { touch-action: pan-y } /* a finger still scrolls the article */
+</style>
+<noscript><style>h1, nav, #again, #sound { display: none }</style></noscript>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/"
+} }
+</script>
+</head>
+<body>
+<canvas id="stage" tabindex="0" role="application"></canvas>
+<h1>掌心玩具</h1>
+<button id="again" type="button" aria-label="重来一轮">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5v3.2h3.2"/>
+  </svg>
+</button>
+<button id="sound" type="button" aria-pressed="false" aria-label="静音">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/>
+    <path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>
+    <path class="off" d="m16 9.5 5 5m0-5-5 5"/>
+  </svg>
+</button>
+<ol id="pips"></ol>
+<nav aria-label="选择玩具"></nav>
+<p id="fail" hidden>玩具没能加载，请检查网络后刷新页面。</p>
+<script>
+addEventListener('error', () => { if (!window.toysReady) document.getElementById('fail').hidden = false }, true);
+// The ground takes the colour of the toy the address names at once, before three.js has loaded.
+if (/^#(bloom|cake|pad|eggs|roots|keys)$/.test(location.hash)) document.body.style.backgroundColor = `var(--${location.hash.slice(1)})`;
+// ?embed shows one toy inside an article; ?lang=en puts the page's few words in English.
+document.documentElement.classList.toggle('embed', /[?&]embed\b/.test(location.search));
+if (/[?&]lang=en\b/.test(location.search)) {
+  document.documentElement.lang = 'en'; document.title = 'Palm Toys'; document.querySelector('h1').textContent = 'Palm Toys';
+  document.getElementById('again').setAttribute('aria-label', 'Start the round again'); document.getElementById('sound').setAttribute('aria-label', 'Mute');
+  document.querySelector('nav').setAttribute('aria-label', 'Choose a toy'); document.getElementById('fail').textContent = 'The toys could not load. Check the connection and reload the page.';
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const { clamp, lerp } = THREE.MathUtils;
+const rand = (a, b) => a + Math.random() * (b - a);
+const ease = (k) => k * k * (3 - 2 * k);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FLOOR = -1.55;
+const embed = document.documentElement.classList.contains('embed'), en = document.documentElement.lang === 'en';
+const say = (zh, english) => (en ? english : zh);
+
+/* ---------- sound: everything is synthesised, nothing is loaded ---------- */
+
+// Each unit of a round plays the next note of this scale, so a round climbs.
+const scaleNotes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+const sound = (() => {
+  let ac, out, wet, noise, muted = false, early = 0;
+  // A phone starts sound only once a finger has lifted. What is asked for before that would all play together then,
+  // so only the first few are kept: enough for a tap, not the whole of a long drag.
+  const quiet = () => !ac || muted || (ac.state !== 'running' && ++early > 6);
+  function wake() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC(); ac.onstatechange = () => { if (ac.state === 'running') early = 0 };
+    out = ac.createGain(); out.gain.value = muted ? 0 : .7;
+    const comp = ac.createDynamicsCompressor(); out.connect(comp).connect(ac.destination);
+    const n = ac.sampleRate, room = ac.createBuffer(2, n * 1.6, n);
+    for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3 }
+    const conv = ac.createConvolver(); conv.buffer = room;
+    wet = ac.createGain(); wet.gain.value = .2; wet.connect(conv).connect(out);
+    noise = ac.createBuffer(1, n, n); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  }
+  // One tone: from f to f2 over d seconds.
+  function tone(f, f2, d, vol, { type = 'sine', at = 0, attack = .004, bend = d } = {}) {
+    if (quiet()) return;
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + bend);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + d + .02);
+  }
+  function puff(freq, d, vol, q = 1, at = 0) {
+    if (quiet()) return;
+    const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; b.type = 'bandpass'; b.frequency.value = freq; b.Q.value = q;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.02, d / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(b).connect(g).connect(out); s.start(t, Math.random() * .5, d + .05);
+  }
+  return {
+    wake,
+    mute(m) { muted = m; if (out) out.gain.value = m ? 0 : .7 },
+    note(i) { const f = scaleNotes[Math.min(i, scaleNotes.length - 1)]; tone(f, f, .5, .13, { attack: .003 }); tone(f * 2, f * 2, .18, .03, { attack: .003 }) },
+    cheer() { [0, 2, 4, 5, 7].forEach((n, i) => { const f = scaleNotes[n], at = .16 + i * .085; tone(f, f, .9, .11, { at }); tone(f * 2.76, f * 2.76, .4, .025, { at }) }) },
+    rip() { puff(2600, .16, .3, .7); puff(5200, .1, .16, .9, .03); tone(300, 120, .1, .1) },
+    crinkle(k) { puff(rand(3000, 5200), .035, .03 + .04 * k, 1.2) },
+    pat() { puff(500, .06, .16, .8) },
+    flap() { puff(1200, .07, .1, .8) },
+    crack() { puff(3400, .035, .35, 2.5); puff(1800, .05, .2, 1.5, .02) },
+    chirp(k = 1) { tone(1900 * k, 2900 * k, .09, .08, { bend: .05 }); tone(2500 * k, 1800 * k, .1, .07, { at: .1, bend: .08 }) },
+    creak(k) { tone(150 + 230 * k, 180 + 250 * k, .06, .05, { type: 'triangle' }) },
+    pop() { tone(240, 880, .1, .28, { bend: .07 }); puff(900, .06, .2, 1) },
+    boing() { tone(150, 90, .22, .2) },
+    plop(k = 1) { tone(330 * k, 760 * k, .09, .2, { bend: .07 }) },
+    bloop(k = 1) { tone(520 * k, 190 * k, .13, .24, { bend: .1 }); tone(260 * k, 560 * k, .09, .12, { at: .07, bend: .07 }); puff(800, .05, .14, 1) },
+    key() { puff(420, .05, .5, 1.2); tone(170, 90, .07, .4) },
+    thud() { puff(300, .05, .2, 1); tone(120, 80, .06, .15) },
+    keyUp() { puff(1500, .03, .1, 1.4) },
+  };
+})();
+
+/* ---------- stage ---------- */
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: true, alpha: true });
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+// The light of the room is drawn, not loaded, so it is drawn again when a lost context comes back.
+stage.addEventListener('webglcontextrestored', () => { scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture });
+scene.environmentIntensity = .62;
+const sun = new THREE.DirectionalLight('#fff', 2.1);
+sun.position.set(-3.2, 7, 4.6); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 7; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+Object.assign(sun.shadow.camera, { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, near: 1, far: 22 });
+scene.add(sun, new THREE.HemisphereLight('#fff', '#ffc99a', .9));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .2 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true;
+scene.add(floor);
+const camera = new THREE.PerspectiveCamera(26, 1, .1, 60);
+
+const gloss = (color, more) => new THREE.MeshPhysicalMaterial({ color, roughness: .38, clearcoat: .7, clearcoatRoughness: .22, ...more });
+const matte = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .9, ...more });
+// Jelly: wet, a little see-through, and lit from inside by its own colour.
+const jelly = (color, more) => new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .2, roughness: .1, clearcoat: 1, clearcoatRoughness: .06, transparent: true, opacity: .86, ...more });
+function mesh(geo, mat, parent, pos, cast = true) {
+  const m = new THREE.Mesh(geo, mat); m.castShadow = cast;
+  if (pos) m.position.set(...pos);
+  parent.add(m); return m;
+}
+const ball = new THREE.SphereGeometry(1, 32, 22);
+const ghost = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }); // for touch targets
+
+// A damped spring towards `to`; semi-implicit, stepped at a fixed rate.
+class Spring {
+  constructor(k, c, x = 0) { Object.assign(this, { k, c, x, to: x, v: 0 }) }
+  step(h) { this.v += ((this.to - this.x) * this.k - this.v * this.c) * h; this.x += this.v * h; return this.x }
+}
+
+function picture(size, paint) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  paint(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const round = 'ui-rounded, "SF Pro Rounded", "PingFang SC", "Microsoft YaHei", sans-serif';
+const drawFace = (mood, ink = '#21201c') => picture(256, (g) => {
+  g.strokeStyle = g.fillStyle = ink; g.lineWidth = 13; g.lineCap = 'round';
+  for (const x of [66, 190]) {
+    g.beginPath();
+    if (mood === 'glad') { g.arc(x, 122, 20, Math.PI + .3, -.3); g.stroke() } else { g.ellipse(x, 108, 15, mood === 'wow' ? 24 : 20, 0, 0, 7); g.fill() }
+  }
+  g.beginPath();
+  if (mood === 'wow') { g.ellipse(128, 156, 13, 17, 0, 0, 7); g.fill() } else { g.arc(128, 128, 24, .4, Math.PI - .4); g.stroke() }
+  g.fillStyle = 'rgba(229,72,77,.35)'; for (const x of [36, 220]) { g.beginPath(); g.ellipse(x, 146, 20, 13, 0, 0, 7); g.fill() }
+});
+// A face that changes with what is happening to the toy.
+function makeFace(parent, size, pos, ink) {
+  const maps = { up: drawFace('up', ink), wow: drawFace('wow', ink), glad: drawFace('glad', ink) };
+  const m = mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: maps.up, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), parent, pos, false);
+  return { m, set(mood) { m.material.map = maps[mood] } };
+}
+
+/* ---------- a round: every unit used counts, and when none is left a new round begins ---------- */
+
+const pips = document.getElementById('pips');
+function showPips() {
+  pips.replaceChildren(...Array.from({ length: now.total }, (_, i) => { const li = document.createElement('li'); if (i < now.done) li.className = 'on'; return li }));
+  pips.setAttribute('aria-label', say(`已完成 ${now.done}，共 ${now.total}`, `${now.done} of ${now.total} done`));
+}
+function unit(t) {
+  sound.note(t.done); t.done++;
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8);
+  if (t === now) showPips();
+  if (t.done === t.total) { t.over = 2; cheer(t) }
+}
+function again(t) { t.over = 0; t.done = 0; t.round++; t.refill(); if (t === now) showPips() }
+
+const bits = Array.from({ length: 40 }, () => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.13, .09), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.visible = false; scene.add(m);
+  return { m, v: V(), spin: V(), life: 0 };
+});
+function cheer(t) {
+  sound.cheer(); if (calm) return;
+  const at = t.group.localToWorld(V(...t.burst));
+  bits.forEach((b, i) => {
+    b.life = rand(1.3, 2); b.m.visible = true; b.m.position.copy(at).add(V(rand(-.9, .9), rand(0, .4), rand(-.4, .4)));
+    b.v.set(rand(-3, 3), rand(4.5, 8), rand(-1.5, 1.5)); b.spin.set(rand(-9, 9), rand(-9, 9), rand(-9, 9)); b.m.material.color.set(t.tints[i % t.tints.length]);
+  });
+}
+
+/* ---------- small things that fly out from where a toy is touched ---------- */
+
+const DROPS = 150;
+const dropMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), gloss('#fff', { roughness: .16, clearcoat: 1 }), DROPS);
+dropMesh.castShadow = true; dropMesh.frustumCulled = false; scene.add(dropMesh);
+const drops = Array.from({ length: DROPS }, () => ({ p: V(), v: V(), q: new THREE.Quaternion(), life: 0, size: 0, long: 1 }));
+const m4 = new THREE.Matrix4(), paintC = new THREE.Color(), size3 = V(), turn = new THREE.Euler(); let nextDrop = 0, flying = 0;
+m4.makeScale(0, 0, 0); for (let i = 0; i < DROPS; i++) { dropMesh.setMatrixAt(i, m4); dropMesh.setColorAt(i, paintC.set('#fff')) }
+// n of them burst out all round `at`, pushed towards `dir`; `long` above 1 makes sprinkles of the beads.
+function spray(at, dir, tints, n, { speed = 3.6, size = .075, long = 1, push = .7 } = {}) {
+  if (calm) return;
+  for (let j = 0; j < n; j++) {
+    const i = nextDrop, d = drops[i]; nextDrop = (nextDrop + 1) % DROPS;
+    d.p.set(rand(-.12, .12), rand(-.12, .12), rand(-.12, .12)).add(at);
+    d.v.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(speed * rand(.45, 1)).addScaledVector(dir, speed * push * rand(.35, 1)); d.v.y += 1.2;
+    d.life = rand(.7, 1.25); d.size = size * rand(.55, 1.3); d.long = long; d.q.setFromEuler(turn.set(rand(0, 6), rand(0, 6), rand(0, 6)));
+    dropMesh.setColorAt(i, paintC.set(tints[Math.floor(rand(0, tints.length))]));
+  }
+  dropMesh.instanceColor.needsUpdate = true; flying = 1.6;
+}
+function stepDrops(dt) {
+  if (flying <= 0) return; flying -= dt;
+  drops.forEach((d, i) => {
+    if (d.life <= 0) return; d.life -= dt; d.v.y -= 13 * dt; d.p.addScaledVector(d.v, dt);
+    if (d.p.y < FLOOR + d.size && d.v.y < 0) { d.p.y = FLOOR + d.size; d.v.y *= -.45; d.v.x *= .7; d.v.z *= .7 } // one small bounce
+    const k = d.size * clamp(d.life * 4, 0, 1); dropMesh.setMatrixAt(i, m4.compose(d.p, d.q, size3.set(k * d.long, k, k)));
+  });
+  dropMesh.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- notepad: peel a sheet up from the near edge and it tears off ---------- */
+
+function makePad() {
+  const group = new THREE.Group(); group.position.y = FLOOR;
+  const W = 2, L = 2.2, T = .05, N = 8, R = .3, BASE = .1;
+  const ramps = [['#ffdc6b', '#ff8a70'], ['#9ff0d5', '#70b8ff'], ['#ffc4e0', '#b3a4ff']]; // amber to tomato, mint to blue, pink to violet
+  mesh(new RoundedBoxGeometry(W + .2, BASE, L + .16, 4, .04), matte('#b9a88f'), group, [0, BASE / 2, 0]).receiveShadow = true;
+  // Under the last sheet: MoDou, drawn on the board.
+  const under = mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ transparent: true, map: picture(512, (g) => {
+    g.translate(256, 262); g.fillStyle = '#21201c'; g.beginPath(); g.moveTo(46, -212);
+    g.bezierCurveTo(10, -120, -150, -80, -150, 40); g.bezierCurveTo(-150, 130, -80, 172, 0, 172); g.bezierCurveTo(90, 172, 150, 120, 150, 40); g.bezierCurveTo(150, -60, 56, -100, 46, -212); g.fill();
+    g.fillStyle = '#fff'; for (const x of [-48, 48]) { g.beginPath(); g.ellipse(x, 14, 17, 28, 0, 0, 7); g.fill() }
+    g.fillStyle = '#fff7e0'; g.beginPath(); g.roundRect(-100, 64, 200, 34, 6); g.fill();
+    g.fillStyle = '#a01f45'; g.beginPath(); g.moveTo(-110, 80); g.lineTo(0, 98); g.lineTo(110, 80); g.lineTo(100, 190); g.lineTo(0, 206); g.lineTo(-100, 190); g.closePath(); g.fill();
+    g.fillStyle = '#ffc53d'; g.beginPath(); g.moveTo(52, 118); g.quadraticCurveTo(56, 140, 78, 144); g.quadraticCurveTo(56, 148, 52, 170); g.quadraticCurveTo(48, 148, 26, 144); g.quadraticCurveTo(48, 140, 52, 118); g.fill();
+  }) }), group, [0, BASE + .003, .1], false);
+  under.rotation.x = -Math.PI / 2;
+  // The band that holds the glued edge.
+  mesh(new RoundedBoxGeometry(W + .2, .66, .5, 5, .12), gloss('#a01f45', { roughness: .5, clearcoat: .35 }), group, [0, .33, -L / 2 - .2]);
+  const face = makeFace(group, .4, [0, .662, -L / 2 - .2], '#fdfdfc'); face.m.rotation.x = -Math.PI / 2;
+
+  const sy = (i) => BASE + T / 2 + i * T;
+  const sheets = Array.from({ length: N }, (_, i) => {
+    const g = new THREE.BoxGeometry(W, T, L, 1, 1, 22), c = document.createElement('canvas'); c.width = c.height = 256;
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const side = matte('#fff', { roughness: .85 }), top = matte('#fff', { roughness: .85, map });
+    const m = new THREE.Mesh(g, [side, side, top, side, side, side]); m.castShadow = m.receiveShadow = true; group.add(m);
+    return { i, m, g, c, map, side, rest: g.attributes.position.array.slice(), state: 'stack', t: 0, from: V(), to: V(), ry: 0 };
+  });
+  const tint = new THREE.Color(), end = new THREE.Color();
+  function paint() {
+    const [a, b] = ramps[toy.round % ramps.length];
+    for (const s of sheets) {
+      tint.set(a).lerp(end.set(b), s.i / (N - 1)); s.side.color.copy(tint);
+      const g = s.c.getContext('2d'); g.fillStyle = '#' + tint.getHexString(); g.fillRect(0, 0, 256, 256);
+      g.fillStyle = 'rgba(33,32,28,.82)'; g.font = `700 150px ${round}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.i + 1, 128, 138);
+      s.map.needsUpdate = true;
+    }
+  }
+  // Roll the sheet back over itself from the near edge: `c` is how far the roll has come, `k` leans it to one corner.
+  function curl(s, c, k) {
+    const p = s.g.attributes.position, r = s.rest;
+    for (let i = 0; i < p.count; i++) {
+      const x = r[i * 3], y = r[i * 3 + 1], z = r[i * 3 + 2], reach = Math.max(0, c + k * x), flat = L - reach, d = z + L / 2 - flat;
+      if (d <= 0) { p.setXYZ(i, x, y, z); continue }
+      const a = d / R;
+      if (a < Math.PI) p.setXYZ(i, x, R * (1 - Math.cos(a)) + y * Math.cos(a), flat + (R - y) * Math.sin(a) - L / 2);
+      else p.setXYZ(i, x, 2 * R - y, flat - (d - Math.PI * R) - L / 2);
+    }
+    p.needsUpdate = true; s.g.computeVertexNormals();
+  }
+  const pile = V(), slot = (j, out) => out.set(pile.x + ((j * 37) % 7 - 3) * .02, T / 2 + j * T, pile.z + ((j * 53) % 7 - 3) * .02);
+
+  let top = N - 1, mode = 'idle', c = 0, was = 0, speed = 0, skew = 0, start = null, grab = 0, glad = 0, quiet = 0;
+  const back = new Spring(260, 20);
+  const ready = () => mode === 'idle' && top >= 0 && sheets[top].state === 'stack';
+  function tear() {
+    const s = sheets[top];
+    s.state = 'fly'; s.t = 0; s.from.copy(s.m.position); slot(toy.done, s.to); s.ry = rand(-.22, .22);
+    top--; mode = 'idle'; c = skew = 0; glad = .7; sound.rip(); unit(toy);
+  }
+  const at = (ptr) => group.worldToLocal(ptr.flat(FLOOR + sy(Math.max(top, 0))));
+  const toy = {
+    id: 'pad', name: say('便签', 'Notepad'), label: say('便签本，从下往上撕下一张', 'Notepad. Tear a sheet off from the bottom up'), drag: true, group, cam: .8, lookY: FLOOR + .5, side: 2.5, tall: 2.5, total: N, done: 0, round: 0, over: 0,
+    burst: [0, 1, 0], tints: ['#ffdc6b', '#ff8a70', '#fdfdfc'],
+    fit(aspect, icon) { // the torn sheets lie beside the pad, or behind it in a tall window
+      const tall = aspect < .8; pile.set(tall ? 0 : W + .4, 0, tall ? -(L + 1) : 0);
+      group.position.x = tall || icon ? 0 : -(W + .4) / 2; group.position.z = tall ? .85 : .2; toy.side = icon ? 1.5 : tall ? 1.35 : 2.75; toy.tall = icon ? 1.8 : tall ? 3 : 2.5;
+      const p = V(); for (const s of sheets) if (s.state === 'pile') s.m.position.copy(slot(s.j, p));
+    },
+    down(ptr) {
+      if (!ready() && mode !== 'back') return; const p = at(ptr);
+      if (Math.abs(p.x) > W / 2 + .3 || Math.abs(p.z) > L / 2 + .35) return;
+      start = p; grab = was = mode === 'back' ? c : 0; mode = 'drag'; speed = 0;
+    },
+    move(ptr, held) {
+      if (mode !== 'drag') return; const p = at(ptr), to = clamp(grab + (start.z - p.z) * 1.2, 0, L * 1.02);
+      if (Math.abs(to - c) > .03 && quiet <= 0) { quiet = .05; sound.crinkle(Math.min(1, Math.abs(to - c) * 4)) }
+      c = to; skew = clamp((p.x - start.x) * .5, -.45, .45);
+      if (c > L * .86) mode = 'finish';
+    },
+    up() {
+      if (mode !== 'drag') return;
+      if (c > L * .4 || (speed > 5 && c > L * .2)) mode = 'finish'; else { mode = 'back'; back.x = c; back.v = 0; back.to = 0; if (c > .1) sound.flap() }
+    },
+    leave() { toy.up() },
+    poke() { if (ready()) { mode = 'finish'; c = 0 } },
+    nudge() { if (ready()) { mode = 'back'; back.x = 0; back.v = 5; skew = .3 } }, // a corner lifts
+    refill() {
+      mode = 'idle'; c = skew = 0; top = N - 1; let n = 0;
+      for (const s of sheets) {
+        if (s.state === 'stack') { curl(s, 0, 0); continue }
+        s.state = 'leave'; s.t = -n++ * .03;
+      }
+    },
+    step(h) { if (mode === 'back') { back.step(h); c = Math.max(0, back.x); if (Math.abs(back.x) < .004 && Math.abs(back.v) < .05) { mode = 'idle'; c = skew = 0 } } },
+    draw(dt) {
+      glad -= dt; quiet -= dt;
+      if (mode === 'drag') { speed = lerp(speed, (c - was) / Math.max(dt, .001), .5); was = c }
+      if (mode === 'finish') { c += 17 * dt; skew *= Math.exp(-dt * 30); if (c >= L) tear() }
+      if (top >= 0 && sheets[top].state === 'stack') curl(sheets[top], c, skew);
+      face.set(mode === 'drag' || mode === 'finish' ? 'wow' : glad > 0 || toy.over > 0 ? 'glad' : 'up');
+      for (const s of sheets) {
+        const m = s.m;
+        if (s.state === 'fly') { // still rolled up as it leaves; it unrolls on the way to the pile
+          s.t = Math.min(1, s.t + dt / .5); const k = ease(s.t);
+          curl(s, L * (1 - Math.min(1, k * 1.25)), 0); m.position.lerpVectors(s.from, s.to, k).y += Math.sin(Math.PI * k) * .8; m.rotation.y = s.ry * k;
+          if (s.t === 1) { s.state = 'pile'; s.j = Math.round((s.to.y - T / 2) / T); sound.pat() }
+        } else if (s.state === 'leave') {
+          if ((s.t += dt) > 0) m.scale.setScalar(Math.max(.001, 1 - s.t / .2));
+          if (s.t >= .2) { s.state = 'drop'; s.t = -s.i * .06; m.visible = false; if (s.i === 0) paint() }
+        } else if (s.state === 'drop') { // back onto the pad from above, bottom sheet first
+          s.t += dt / .28; if (s.t < 0) continue;
+          const k = Math.min(1, s.t); m.visible = true; m.scale.setScalar(1); m.rotation.set(0, 0, 0); m.position.set(0, sy(s.i) + (1 - k * k) * 1.4, 0);
+          if (k === 1) { s.state = 'stack'; sound.pat() }
+        }
+      }
+    },
+  };
+  paint(); for (const s of sheets) s.m.position.set(0, sy(s.i), 0);
+  return toy;
+}
+
+/* ---------- eggs: tap one and a chick comes out ---------- */
+
+function makeEggs() {
+  const group = new THREE.Group(); group.position.y = FLOOR;
+  const TOP = .56, cut = Math.PI * 6 / 16, shells = ['#fff3df', '#e9c7a2', '#cfe8f7']; // cream, tan, pale blue
+  mesh(new RoundedBoxGeometry(3.6, TOP, 2.5, 6, .2), matte('#d9c7ae', { roughness: .95 }), group, [0, TOP / 2, 0]).receiveShadow = true;
+  const face = makeFace(group, .5, [0, .29, 1.252]);
+  // Egg-shaped, with a zigzag where it breaks.
+  function egg(g, ring) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (Math.floor(i / 25) === ring) y += (i % 25) % 2 ? .1 : -.1;
+      const w = 1 - .16 * y; p.setXYZ(i, x * w, y * 1.28, z * w);
+    }
+    g.computeVertexNormals(); return g;
+  }
+  const capGeo = egg(new THREE.SphereGeometry(1, 24, 6, 0, Math.PI * 2, 0, cut), 6);
+  const cupGeo = egg(new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, cut, Math.PI - cut), 0);
+  const shell = gloss(shells[0], { roughness: .5, clearcoat: .3, side: THREE.DoubleSide });
+  const yellow = matte('#ffd84d', { roughness: .8 }), black = gloss('#21201c', { roughness: .15, clearcoat: 1 }), orange = gloss('#f76b15', { roughness: .45 });
+  const pit = matte('#bfa98a'), hits = [];
+
+  const eggs = Array.from({ length: 6 }, (_, i) => {
+    const at = V((i % 3 - 1) * 1.1, TOP + .33, (i < 3 ? -.57 : .57));
+    mesh(new THREE.CircleGeometry(.46, 32), pit, group, [at.x, TOP + .002, at.z], false).rotation.x = -Math.PI / 2;
+    const root = new THREE.Group(); root.position.copy(at); group.add(root);
+    const body = new THREE.Group(); root.add(body);
+    mesh(cupGeo, shell, body).scale.setScalar(.4);
+    const cap = mesh(capGeo, shell, group); cap.scale.setScalar(.4); cap.position.copy(at);
+    const chick = new THREE.Group(); chick.visible = false; body.add(chick);
+    mesh(ball, yellow, chick).scale.setScalar(.27);
+    const eyes = [-.1, .1].map((x) => { const e = mesh(ball, black, chick, [x, .07, .235], false); e.scale.set(.037, .045, .03); return e });
+    mesh(ball, orange, chick, [0, -.01, .265], false).scale.set(.06, .04, .06);
+    mesh(new THREE.ConeGeometry(.045, .13, 8), yellow, chick, [0, .3, 0], false);
+    const hit = mesh(ball, ghost, group, [at.x, at.y + .05, at.z], false); hit.scale.setScalar(.5); hit.userData.i = i; hits.push(hit);
+    return { at, root, body, cap, chick, eyes, open: false, v: V(), spin: V(), air: false, up: new Spring(240, 11), wob: new Spring(300, 9), grow: new Spring(260, 15, 1), wait: 0, blink: rand(1, 4) };
+  });
+  let wow = 0, party = -1, last = -1;
+  function hatch(i) {
+    const e = eggs[i]; if (e.open || e.wait > 0 || toy.over > 0) return;
+    e.open = true; e.air = true; e.v.set(rand(-1.5, 1.5), rand(4.2, 5.4), rand(-.4, 1.6)); e.spin.set(rand(-7, 7), rand(-4, 4), rand(-7, 7));
+    e.chick.visible = true; e.up.x = 0; e.up.v = 6; e.up.to = 1; e.wob.v = 5; wow = .4;
+    sound.crack(); sound.chirp(1 + toy.done * .035); unit(toy);
+    if (toy.done === toy.total) party = 0;
+  }
+  const peep = (i) => { const e = eggs[i]; if (e.up.x > .6 && e.up.v < 2) { e.up.v += 5; sound.chirp(rand(.95, 1.15)) } };
+  const toy = {
+    id: 'eggs', name: say('鸡蛋', 'Eggs'), label: say('鸡蛋，逐个点开', 'Eggs. Tap them open one by one'), group, cam: .66, lookY: FLOOR + .75, side: 2.25, tall: 2.5, total: 6, done: 0, round: 0, over: 0,
+    burst: [0, 1.6, 0], tints: ['#ffd84d', '#ff977d', '#fdfdfc'],
+    down(ptr) { const i = ptr.hit(hits)?.object.userData.i; last = i ?? -1; if (i === undefined) return; eggs[i].open ? peep(i) : hatch(i) },
+    move(ptr, held) { if (!held) return; const i = ptr.hit(hits)?.object.userData.i ?? -1; if (i !== last && i >= 0) hatch(i); last = i }, // sweep across to open a row
+    up() {},
+    poke() { const i = eggs.findIndex((e) => !e.open); if (i >= 0) hatch(i) },
+    nudge() { const shut = eggs.filter((e) => !e.open); if (shut.length) shut[Math.floor(rand(0, shut.length))].wob.v += 3.5 }, // something stirs inside
+    refill() {
+      party = -1; shell.color.set(shells[toy.round % shells.length]);
+      eggs.forEach((e, i) => { if (!e.open) return; e.up.to = 0; e.wait = .28 + i * .07 });
+    },
+    step(h) {
+      for (const e of eggs) {
+        e.up.step(h); e.wob.step(h); e.grow.step(h);
+        if (!e.air) continue;
+        e.v.y -= 15 * h; e.cap.position.addScaledVector(e.v, h); e.cap.rotation.x += e.spin.x * h; e.cap.rotation.y += e.spin.y * h; e.cap.rotation.z += e.spin.z * h;
+        const p = e.cap.position, ground = (Math.abs(p.x) < 1.85 && Math.abs(p.z) < 1.3 ? TOP : 0) - .1;
+        if (p.y < ground && e.v.y < 0) { p.y = ground; if (e.v.y < -3) { e.v.y *= -.3; e.v.x *= .5; e.v.z *= .5; e.spin.multiplyScalar(.4); sound.pat() } else e.air = false }
+      }
+    },
+    draw(dt) {
+      wow -= dt;
+      if (party >= 0) { const was = party; party += dt; eggs.forEach((e, i) => { const t = .25 + i * .11; if (was < t && party >= t) { e.up.v += 6; sound.chirp(1 + i * .06) } }) }
+      face.set(wow > 0 ? 'wow' : toy.over > 0 ? 'glad' : 'up');
+      for (const e of eggs) {
+        if (e.wait > 0 && (e.wait -= dt) <= 0) { // a new egg grows in its place
+          e.open = e.air = false; e.chick.visible = false; e.cap.position.copy(e.at); e.cap.rotation.set(0, 0, 0); e.grow.x = 0; e.grow.v = 0; sound.plop(rand(.9, 1.3));
+        }
+        const s = Math.max(.001, e.grow.x), w = e.wob.x;
+        e.root.scale.set(s * (1 + w * .08), s * (1 - w * .1), s * (1 + w * .08)); e.root.rotation.z = w * .12;
+        if (!e.open) { e.cap.scale.setScalar(.4 * s); e.cap.rotation.z = w * .12; e.cap.position.set(e.at.x - w * .04, e.at.y, e.at.z) }
+        e.chick.position.y = -.2 + .44 * e.up.x;
+        e.blink -= dt; if (e.blink < -.12) e.blink = rand(2, 5); for (const eye of e.eyes) eye.scale.y = e.blink < 0 ? .006 : .045;
+      }
+    },
+  };
+  return toy;
+}
+
+/* ---------- carrots: hold the leaves, pull, and it comes out with a pop ---------- */
+
+function makeRoots() {
+  const group = new THREE.Group(); group.position.set(0, FLOOR, -.75);
+  const SOIL = 1.07, N = 5, kinds = [['#ff8b3e', '#46a758'], ['#f6f1e7', '#5bb98b'], ['#9a5cd0', '#46a758']]; // carrot, white radish, purple
+  mesh(new RoundedBoxGeometry(4.5, 1, 1.5, 6, .22), gloss('#e58e62', { roughness: .6, clearcoat: .3 }), group, [0, .5, 0]).receiveShadow = true;
+  mesh(new RoundedBoxGeometry(4.66, .2, 1.66, 4, .09), gloss('#f0a37c', { roughness: .6, clearcoat: .3 }), group, [0, .93, 0]);
+  mesh(new RoundedBoxGeometry(4.2, .1, 1.2, 3, .04), matte('#6f4b3a'), group, [0, SOIL - .05, 0]).receiveShadow = true;
+  const face = makeFace(group, .5, [0, .46, .752]);
+  const profile = [[0, -1], [.05, -.93], [.11, -.7], [.17, -.35], [.2, -.1], [.19, -.03], [.12, 0], [0, .012]].map(([x, y]) => new THREE.Vector2(x, y));
+  const bodyGeo = new THREE.LatheGeometry(profile, 20), flesh = gloss(kinds[0][0], { roughness: .55, clearcoat: .25 }), green = gloss(kinds[0][1], { roughness: .6, clearcoat: .2 });
+  const dark = matte('#3d281f'), hits = [];
+  const roots = Array.from({ length: N }, (_, i) => {
+    const x = (i - 2) * .84, home = V(x, SOIL, 0);
+    mesh(new THREE.CircleGeometry(.2, 24), dark, group, [x, SOIL + .002, 0], false).rotation.x = -Math.PI / 2;
+    const g = new THREE.Group(); g.position.copy(home); group.add(g);
+    const body = mesh(bodyGeo, flesh, g);
+    const leaves = new THREE.Group(); g.add(leaves);
+    for (const a of [-.5, 0, .5]) { const leaf = mesh(ball, green, leaves, [Math.sin(a) * .2, .3 * Math.cos(a) + .02, a ? -.02 : .03]); leaf.scale.set(.085, .32, .04); leaf.rotation.z = -a }
+    const hit = mesh(ball, ghost, group, [x, SOIL + .3, 0], false); hit.scale.set(.4, .5, .4); hit.userData.i = i; hits.push(hit);
+    return { i, g, body, leaves, home, len: 1.3, state: 'in', rise: new Spring(260, 11), stretch: new Spring(300, 12), lean: new Spring(200, 9), long: new Spring(200, 12, .9), sprout: new Spring(240, 13, 1), swing: new Spring(60, 6),
+      pos: V(), vel: V(), want: V(), t: 0, from: V(), fromRot: new THREE.Euler(), to: V(), rz: 0, j: 0 };
+  });
+  const crumbs = Array.from({ length: 12 }, () => { const m = mesh(ball, dark, group, null, false); m.visible = false; return { m, v: V(), life: 0 } });
+  function grow() { const giant = Math.floor(rand(0, N)); for (const r of roots) r.len = r.i === giant ? 2 : rand(1, 1.5) } // one of them is a surprise
+  let held = -1, start = V(), moved = 0, wow = 0, quiet = 0;
+  const at = (ptr) => group.worldToLocal(ptr.on(group.position.z));
+  function pose(r, k, dx) { // still in the soil: it gives a little and the leaves stretch
+    r.rise.x = .22 * Math.tanh(k / .6); r.stretch.x = Math.min(1.5, k * .8); r.lean.x = clamp(dx * .6, -.5, .5); r.rise.v = r.stretch.v = r.lean.v = 0;
+  }
+  function pop(r) {
+    r.state = 'held'; r.pos.copy(r.g.position); r.vel.set(0, 5, 0); r.stretch.to = 0; r.stretch.v = -6; r.lean.to = 0; r.long.to = r.len; r.long.v = 5; wow = .5;
+    sound.pop(); unit(toy);
+    crumbs.forEach((c) => { c.life = rand(.5, .9); c.m.visible = true; c.m.position.set(r.home.x + rand(-.12, .12), SOIL, rand(-.1, .1)); c.m.scale.setScalar(rand(.03, .06)); c.v.set(rand(-1.6, 1.6), rand(2, 4.4), rand(-.8, 1.2)) });
+  }
+  function drop(r) { // onto the row in front of the planter, tip towards us
+    r.state = 'fly'; r.t = 0; r.from.copy(r.g.position); r.fromRot.copy(r.g.rotation); r.j = toy.done - 1 - roots.filter((o) => o !== r && (o.state === 'held' || o.state === 'show')).length;
+    r.to.set((r.j - 2) * .56, .2, 1.3); r.rz = rand(-.2, .2);
+  }
+  const toy = {
+    id: 'roots', name: say('萝卜', 'Carrots'), label: say('萝卜，按住叶子往上拔', 'Carrots. Hold the leaves and pull up'), drag: true, group, cam: .52, lookY: FLOOR + .6, side: 2.85, tall: 3.1, total: N, done: 0, round: 0, over: 0,
+    burst: [0, 1.6, 0], tints: ['#ff8b3e', '#46a758', '#fdfdfc'],
+    down(ptr) {
+      const i = ptr.hit(hits)?.object.userData.i; if (i === undefined || roots[i].state !== 'in') return;
+      held = i; start = at(ptr); moved = 0; roots[i].state = 'pull'; sound.creak(0);
+    },
+    move(ptr) {
+      if (held < 0) return; const r = roots[held], p = at(ptr);
+      if (r.state === 'pull') {
+        const k = Math.max(0, p.y - start.y); moved = Math.max(moved, k, Math.abs(p.x - start.x)); pose(r, k, p.x - start.x);
+        if (quiet <= 0 && k > .1) { quiet = .09; sound.creak(Math.min(1, k)) }
+        if (k > 1.1) pop(r);
+      }
+      if (r.state === 'held') r.want.set(p.x, p.y - .5, .3);
+    },
+    up() {
+      if (held < 0) return; const r = roots[held]; held = -1;
+      if (r.state === 'held') return drop(r);
+      r.state = 'in'; r.rise.to = r.stretch.to = r.lean.to = 0;
+      if (moved < .08) r.lean.v = rand(-1, 1) > 0 ? 5 : -5; else sound.boing(); // a tap only wiggles it
+    },
+    leave() { toy.up() },
+    poke() { const r = roots.find((r) => r.state === 'in'); if (r) { r.state = 'auto'; r.t = 0 } },
+    nudge() { const r = roots.filter((r) => r.state === 'in'); if (r.length) r[Math.floor(rand(0, r.length))].lean.v += rand(-1, 1) > 0 ? 4 : -4 },
+    refill() {
+      held = -1; flesh.color.set(kinds[toy.round % kinds.length][0]); green.color.set(kinds[toy.round % kinds.length][1]); grow();
+      roots.forEach((r, i) => { if (r.state === 'in') return; r.state = 'leave'; r.t = -i * .04 });
+    },
+    step(h) {
+      for (const r of roots) {
+        r.rise.step(h); r.stretch.step(h); r.lean.step(h); r.long.step(h); r.sprout.step(h); r.swing.step(h);
+        if (r.state === 'held') { // it hangs from the hand
+          r.vel.addScaledVector(r.pos.clone().sub(r.want), -260 * h).multiplyScalar(1 - 20 * h); r.pos.addScaledVector(r.vel, h); r.swing.to = clamp(-r.vel.x * .12, -.9, .9);
+        }
+      }
+      for (const c of crumbs) if (c.life > 0) { c.v.y -= 14 * h; c.m.position.addScaledVector(c.v, h); if (c.m.position.y < SOIL - .02 && c.v.y < 0 && Math.abs(c.m.position.z) < .6) c.v.set(0, 0, 0) }
+    },
+    draw(dt) {
+      wow -= dt; quiet -= dt; face.set(wow > 0 || held >= 0 ? 'wow' : toy.over > 0 ? 'glad' : 'up');
+      for (const c of crumbs) if (c.life > 0 && (c.life -= dt) <= 0) c.m.visible = false;
+      for (const r of roots) {
+        const g = r.g;
+        if (r.state === 'auto') { r.t += dt * 4.5; pose(r, r.t * 1.15, 0); if (r.t >= 1) { pop(r); r.want.set(r.home.x, SOIL + 1.2, .3); r.t = 0; r.state = 'show' } }
+        else if (r.state === 'show') { r.t += dt; r.vel.addScaledVector(r.pos.clone().sub(r.want), -260 * dt).multiplyScalar(Math.max(0, 1 - 20 * dt)); r.pos.addScaledVector(r.vel, dt); if (r.t > .28) drop(r) }
+        if (r.state === 'in' || r.state === 'pull' || r.state === 'auto') { g.position.set(r.home.x, SOIL + r.rise.x, 0); g.rotation.set(0, 0, 0); r.leaves.rotation.z = -r.lean.x }
+        else if (r.state === 'held' || r.state === 'show') { g.position.copy(r.pos); g.rotation.set(0, 0, r.swing.x); r.leaves.rotation.z = 0 }
+        else if (r.state === 'fly') {
+          r.t = Math.min(1, r.t + dt / .45); const k = ease(r.t);
+          g.position.lerpVectors(r.from, r.to, k).y += Math.sin(Math.PI * k) * .7; g.rotation.set(-Math.PI / 2 * k, 0, lerp(r.fromRot.z, r.rz, k));
+          if (r.t === 1) { r.state = 'pile'; sound.pat() }
+        } else if (r.state === 'leave') {
+          if ((r.t += dt) > 0) g.scale.setScalar(Math.max(.001, 1 - r.t / .2));
+          if (r.t >= .2) { r.state = 'wait'; r.t = -r.i * .08 }
+        } else if (r.state === 'wait' && (r.t += dt) > 0) { // new leaves come up
+          r.state = 'in'; g.scale.setScalar(1); g.position.copy(r.home); g.rotation.set(0, 0, 0); r.long.x = r.long.to = .9; r.long.v = 0; r.sprout.x = 0; r.sprout.v = 0; r.rise.x = r.stretch.x = r.lean.x = 0; sound.plop(rand(.9, 1.3));
+        }
+        r.body.scale.set(1, r.long.x, 1); // squeezed while it is in the planter
+        r.leaves.scale.set(Math.max(.001, r.sprout.x), Math.max(.001, r.sprout.x * (1 + r.stretch.x)), Math.max(.001, r.sprout.x));
+      }
+    },
+  };
+  grow(); return toy;
+}
+
+/* ---------- keycaps: press each one down, by hand or from a real keyboard ---------- */
+
+function makeKeys() {
+  const group = new THREE.Group(); group.position.y = FLOOR;
+  mesh(new RoundedBoxGeometry(3.66, .5, 3.66, 8, .24), gloss('#fdfdfc', { roughness: .5, clearcoat: .4 }), group, [0, .25, 0]).receiveShadow = true;
+  mesh(new RoundedBoxGeometry(3.3, .1, 3.3, 5, .05), matte('#dad9d6'), group, [0, .47, 0], false).receiveShadow = true;
+  const cap = new RoundedBoxGeometry(.98, .62, .98, 10, .17), cp = cap.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const y = cp.getY(i) / .62 + .5, k = 1.03 - .19 * y, x = cp.getX(i) * k, z = cp.getZ(i) * k;
+    cp.setXYZ(i, x, cp.getY(i) - (y > .9 ? .05 * Math.max(0, 1 - (x * x + z * z) / .13) : 0), z);
+  }
+  cap.computeVertexNormals();
+  // Radix step 9 or 8 of each scale; a new round moves every colour on by two keys.
+  const colors = ['#ff977d', '#ffc53d', '#53b9ab', '#8da4ef', '#fdbdbe', '#ffa057', '#7ce2fe', '#baa7ff', '#86ead4'];
+  const words = say(['读', '写', '听', '说', '', '想', '吃', '睡', '玩'], ['read', 'write', 'hear', 'say', '', 'think', 'eat', 'nap', 'play']);
+  const label = (ch) => picture(256, (g, s) => {
+    g.fillStyle = '#21201c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 132px ${round}`;
+    const size = Math.min(132, 132 * 196 / g.measureText(ch).width); g.font = `700 ${size}px ${round}`; g.fillText(ch, s / 2, s / 2 + 6); // a word is drawn smaller, to fit the cap
+  });
+  const base = new THREE.Color();
+  const keys = words.map((ch, i) => {
+    const g = new THREE.Group(); g.position.set((i % 3 - 1) * 1.08, 0, (Math.floor(i / 3) - 1) * 1.08); group.add(g);
+    const m = mesh(cap, gloss(colors[i], { roughness: .32, clearcoat: .85, sheen: .4 }), g); m.receiveShadow = true; m.userData.i = i;
+    const face = ch ? null : makeFace(g, .72, [0, .318, 0]);
+    const top = face ? face.m : mesh(new THREE.PlaneGeometry(.72, .72), new THREE.MeshBasicMaterial({ map: label(ch), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), g, [0, .318, 0], false);
+    top.rotation.x = -Math.PI / 2;
+    return { i, g, m, face, s: new Spring(620, 17), on: false, wait: 0 };
+  });
+  const caps = keys.map((k) => k.m); let over = -1, glad = 0;
+  const near = (i, f) => keys.forEach((o, j) => { const d = Math.hypot(i % 3 - j % 3, Math.floor(i / 3) - Math.floor(j / 3)); if (j !== i && d < 1.5) f(o, d) });
+  function press(i) {
+    const k = keys[i]; if (k.wait > 0 || toy.over > 0) return;
+    if (k.on) { k.s.v += 1.6; return sound.thud() } // already down: a dull knock
+    k.on = true; k.s.to = .3; k.s.k = 2600; k.s.c = 80; glad = .5; sound.key(); unit(toy);
+    near(i, (o, d) => { o.s.v += .75 / d });
+  }
+  const toy = {
+    id: 'keys', name: say('键帽', 'Keys'), label: say('键帽，逐个按下，也可以敲键盘', 'Keycaps. Press them one by one, or type on the keyboard'), group, cam: .92, lookY: -1.2, side: 2.4, tall: 3.1, total: 9, done: 0, round: 0, over: 0,
+    burst: [0, 1.3, 0], tints: colors,
+    down(ptr) { over = ptr.hit(caps)?.object.userData.i ?? -1; if (over >= 0) press(over) },
+    move(ptr, held) { if (!held) return; const i = ptr.hit(caps)?.object.userData.i ?? -1; if (i !== over && i >= 0) press(i); over = i }, // slide across to press a row
+    up() { over = -1 },
+    poke() { const k = keys.find((k) => !k.on); if (k) press(k.i) },
+    type(code) { // any real key takes the next one that is still up
+      let n = 0; for (const c of code) n = (n * 31 + c.charCodeAt(0)) % 997;
+      for (let j = 0; j < 9; j++) if (!keys[(n + j) % 9].on) return press((n + j) % 9);
+    },
+    nudge() { const up = keys.filter((k) => !k.on); if (up.length) up[Math.floor(rand(0, up.length))].s.v += 4 },
+    refill() { keys.forEach((k, i) => { if (k.on) k.wait = .05 + i * .07 }) },
+    step(h) { keys.forEach((k) => k.s.step(h)) },
+    draw(dt) {
+      glad -= dt; keys[4].face.set(glad > 0 || toy.over > 0 ? 'glad' : 'up');
+      for (const k of keys) {
+        if (k.wait > 0 && (k.wait -= dt) <= 0) { // it springs back up in its new colour
+          k.on = false; k.s.to = 0; k.s.k = 620; k.s.c = 15; sound.keyUp(); sound.plop(.9 + k.i * .06);
+        }
+        base.set(colors[(k.i + toy.round * 2) % 9]); if (k.on) base.multiplyScalar(.7); k.m.material.color.lerp(base, 1 - Math.exp(-dt * 14));
+        const x = Math.min(k.s.x, .4), q = clamp(k.s.v * .012, -.1, .1), wide = 1 + q * .6 + Math.max(0, x) * .08;
+        k.g.position.y = .84 - x; k.g.scale.set(wide, 1 - q - Math.max(0, x) * .2, wide);
+      }
+    },
+  };
+  return toy;
+}
+
+/* ---------- jelly flower: touch a petal and it bursts into beads ---------- */
+
+function makeBloom() {
+  const group = new THREE.Group(); group.position.y = FLOOR;
+  const N = 8, HEAD = 2.05, kinds = ['#e93d82', '#6e56cf', '#00a2c7']; // crimson, violet, cyan 9
+  const green = jelly('#46a758'); // grass 9
+  mesh(new THREE.CylinderGeometry(.085, .11, HEAD, 16), green, group, [0, HEAD / 2, -.14]);
+  mesh(ball, green, group, [0, .02, -.14]).scale.set(.62, .16, .62);
+  for (const side of [-1, 1]) { const leaf = mesh(ball, green, group, [side * .42, .66 + side * .12, -.12]); leaf.scale.set(.42, .13, .2); leaf.rotation.z = side * .55 }
+  const head = new THREE.Group(); head.position.y = HEAD; group.add(head);
+  // A petal is a flattened drop that widens towards its tip; it grows and wobbles from its base.
+  const petalGeo = new THREE.SphereGeometry(1, 28, 20), pp = petalGeo.attributes.position;
+  for (let i = 0; i < pp.count; i++) { const y = pp.getY(i); pp.setXYZ(i, pp.getX(i) * .35 * (1 + .3 * y), y * .52 + .52, pp.getZ(i) * .2 * (1 + .15 * y)) }
+  petalGeo.computeVertexNormals();
+  const flesh = jelly(kinds[0]), core = mesh(ball, jelly('#ffb224', { opacity: .96 }), head, [0, 0, .1]); // amber 9
+  const face = makeFace(head, .6, [0, -.01, .45]);
+  const petals = Array.from({ length: N }, (_, i) => {
+    const a = Math.PI / 2 - i / N * Math.PI * 2, pivot = new THREE.Group(); // clockwise from the top
+    pivot.position.set(Math.cos(a) * .36, Math.sin(a) * .36, 0); head.add(pivot);
+    const m = mesh(petalGeo, flesh, pivot); m.userData.i = i;
+    const bud = mesh(ball, flesh, pivot, [0, .16, 0]);
+    return { i, a, pivot, m, bud, on: true, pop: 0, wait: 0, w: new Spring(170, 5), lean: new Spring(120, 5), grow: new Spring(210, 9, 1), stub: new Spring(260, 14) };
+  });
+  const tx = new Spring(90, 5), ty = new Spring(90, 5), twirl = new Spring(38, 5.5), cw = new Spring(200, 6), at = V(), dir = V();
+  let over = -1, wow = 0;
+  const find = (ptr) => ptr.hit(petals.filter((p) => p.on).map((p) => p.m))?.object.userData.i ?? -1;
+  function pop(i) {
+    const p = petals[i]; if (!p.on || toy.over > 0) return;
+    p.on = false; p.pop = .07; wow = .35; sound.bloop(1 + toy.done * .04); unit(toy);
+    for (const o of petals) { // the petals beside it shake, and the head rocks away from the touch
+      const d = Math.min((o.i - i + N) % N, (i - o.i + N) % N); if (!d || d > 2) continue;
+      o.w.v += 3.2 / d; o.lean.v += ((o.i - i + N) % N < N / 2 ? -2.4 : 2.4) / d;
+    }
+    tx.v += Math.sin(p.a) * 1.6; ty.v -= Math.cos(p.a) * 1.6; cw.v += 3;
+    if (toy.done === N) { twirl.x = -Math.PI * 2; twirl.v = 0 } // one glad turn
+  }
+  const toy = {
+    id: 'bloom', name: say('花朵', 'Flower'), label: say('果冻花，逐片点破花瓣', 'Jelly flower. Pop its petals one by one'), drag: true, group, cam: .2, lookY: FLOOR + 1.57, side: 2, tall: 2.9, total: N, done: 0, round: 0, over: 0,
+    burst: [0, HEAD, .6], tints: [...kinds, '#ffc53d', '#fdfdfc'],
+    down(ptr) { over = find(ptr); if (over >= 0) pop(over); else if (ptr.hit([core])) { cw.v += 5; tx.v += rand(-1, 1); sound.plop(1.2) } },
+    move(ptr, held) { // sweep around to pop one after another; without a press the petals only wobble
+      const i = find(ptr); if (i !== over && i >= 0) { if (held) pop(i); else petals[i].w.v += 2 } over = i;
+    },
+    up() { over = -1 },
+    poke() { const p = petals.find((p) => p.on); if (p) pop(p.i) },
+    nudge() { const on = petals.filter((p) => p.on); if (on.length) on[Math.floor(rand(0, on.length))].w.v += 3 },
+    refill() { flesh.color.set(kinds[toy.round % kinds.length]); flesh.emissive.copy(flesh.color); for (const p of petals) if (!p.on) p.wait = .12 + p.i * .07 },
+    step(h) { tx.step(h); ty.step(h); twirl.step(h); cw.step(h); for (const p of petals) { p.w.step(h); p.lean.step(h); p.grow.step(h); p.stub.step(h) } },
+    draw(dt) {
+      wow -= dt; face.set(wow > 0 ? 'wow' : toy.over > 0 ? 'glad' : 'up');
+      head.rotation.set(-.1 + tx.x * .2, ty.x * .2, twirl.x); core.scale.set(.56 * (1 + cw.x * .1), .56 * (1 + cw.x * .1), .34 * (1 - cw.x * .2));
+      for (const p of petals) {
+        if (p.pop > 0 && (p.pop -= dt) <= 0) { // gone: beads fly outwards and a small bud is left
+          p.m.visible = false; p.stub.to = 1; p.m.localToWorld(at.set(0, .55, 0)); head.getWorldPosition(dir); dir.subVectors(at, dir).normalize(); dir.z += .5;
+          spray(at, dir, [kinds[toy.round % kinds.length], kinds[toy.round % kinds.length], '#fdfdfc'], 22, { size: .085, push: .35 });
+        }
+        if (p.wait > 0 && (p.wait -= dt) <= 0) { p.on = true; p.pop = 0; p.m.visible = true; p.grow.x = p.grow.v = 0; p.stub.to = p.stub.x = 0; p.w.v = 2; sound.plop(.9 + p.i * .06) }
+        const g = Math.max(.001, p.grow.x) * (p.pop > 0 ? 1.3 - p.pop / .07 * .3 : 1), w = p.w.x;
+        p.m.scale.set(g * (1 - w * .3), g * (1 + w * .42), g * (1 - w * .3)); p.pivot.rotation.z = p.a - Math.PI / 2 + p.lean.x * .25;
+        p.bud.scale.setScalar(Math.max(.001, p.stub.x * .13));
+      }
+    },
+  };
+  return toy;
+}
+
+/* ---------- jelly cake: touch a wedge and it bursts into sprinkles ---------- */
+
+function makeCake() {
+  const group = new THREE.Group(); group.position.y = FLOOR;
+  const N = 8, A = Math.PI * 2 / N, R = 1.45, H1 = .44, H2 = .4, TOP = .3, OUT = .92;
+  const kinds = [['#e5484d', '#fff3dc', '#e5484d'], ['#46a758', '#fff3dc', '#e5484d'], ['#6e56cf', '#f6edff', '#3e63dd']]; // jelly, pudding, berry
+  const candy = ['#ffc53d', '#7ce2fe', '#fdfdfc', '#ff8dcc'];
+  mesh(new THREE.CylinderGeometry(1.95, 1.95, TOP, 64), gloss('#fdfdfc', { roughness: .3 }), group, [0, TOP / 2, 0]).receiveShadow = true;
+  const face = makeFace(group, .3, [0, TOP / 2, 1.955]);
+  // What is left when the cake is gone: a ring of dots and a heart on the plate.
+  const under = mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ transparent: true, map: picture(512, (g) => {
+    g.translate(256, 256); g.fillStyle = '#f3aeaf';
+    for (let i = 0; i < 16; i++) { g.beginPath(); g.arc(Math.cos(i * Math.PI / 8) * 196, Math.sin(i * Math.PI / 8) * 196, 9, 0, 7); g.fill() }
+    g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(0, 70); g.bezierCurveTo(-120, -10, -70, -100, 0, -40); g.bezierCurveTo(70, -100, 120, -10, 0, 70); g.fill();
+  }) }), group, [0, TOP + .003, 0], false);
+  under.rotation.x = -Math.PI / 2;
+  // One wedge of a round layer, kept a hair away from its neighbours, with soft edges.
+  function slab(h) {
+    const b = .07, d = b + .006, a0 = Math.asin(d / (R - b)), t = d / Math.sin(A / 2), s = new THREE.Shape();
+    s.moveTo(t * Math.cos(A / 2), t * Math.sin(A / 2)); s.lineTo((R - b) * Math.cos(a0), (R - b) * Math.sin(a0)); s.absarc(0, 0, R - b, a0, A - a0, false); s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: h - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5, curveSegments: 14 });
+    g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return g;
+  }
+  const baseGeo = slab(H1), topGeo = slab(H2);
+  const top = jelly(kinds[0][0]), base = jelly(kinds[0][1], { transparent: false, emissiveIntensity: .12, roughness: .25 }), fruit = jelly(kinds[0][2], { opacity: .94 }), cream = gloss('#fffaf0', { roughness: .5 });
+  const home = V(Math.cos(A / 2) * OUT, H1 + H2 + .12, -Math.sin(A / 2) * OUT), hits = [];
+  const wedges = Array.from({ length: N }, (_, i) => {
+    const pivot = new THREE.Group(); pivot.position.y = TOP; group.add(pivot);
+    for (const part of [mesh(baseGeo, base, pivot), mesh(topGeo, top, pivot, [0, H1 - .04, 0])]) { part.userData.i = i; hits.push(part) }
+    mesh(ball, cream, pivot, [home.x, home.y - .13, home.z]).scale.set(.21, .12, .21);
+    const berry = mesh(ball, fruit, pivot, [home.x, home.y, home.z]); berry.scale.setScalar(.13);
+    return { i, f: (i + 1) * A, pivot, berry, on: true, pop: 0, wait: 0, fall: 0, fv: 0, air: false, bv: V(), w: new Spring(190, 5), lean: new Spring(140, 5) };
+  });
+  const at = V(), dir = V(); let over = -1, wow = 0;
+  const find = (ptr) => { const i = ptr.hit(hits)?.object.userData.i ?? -1; return i >= 0 && wedges[i].on ? i : -1 };
+  function pop(i) {
+    const c = wedges[i]; if (!c.on || c.fall > 0 || toy.over > 0) return;
+    c.on = false; c.pop = .08; wow = .35; sound.bloop(.8 + toy.done * .035); unit(toy);
+    for (const o of wedges) { // the whole cake shivers, the nearest wedges most
+      const d = Math.min((o.i - i + N) % N, (i - o.i + N) % N); if (d) { o.w.v += 3.6 / d; o.lean.v += 2 / d }
+    }
+  }
+  const toy = {
+    id: 'cake', name: say('蛋糕', 'Cake'), label: say('果冻蛋糕，逐块点破', 'Jelly cake. Pop its wedges one by one'), group, cam: .66, lookY: FLOOR + .55, side: 2.35, tall: 3.2, total: N, done: 0, round: 0, over: 0,
+    burst: [0, 1.4, 0], tints: ['#e5484d', '#ffc53d', '#7ce2fe', '#fdfdfc'],
+    down(ptr) { over = find(ptr); if (over >= 0) pop(over) },
+    move(ptr, held) { const i = find(ptr); if (i !== over && i >= 0) { if (held) pop(i); else wedges[i].w.v += 2 } over = i },
+    up() { over = -1 },
+    poke() { const c = wedges.find((c) => c.on); if (c) pop(c.i) },
+    nudge() { const on = wedges.filter((c) => c.on); if (on.length) on[Math.floor(rand(0, on.length))].w.v += 3.5 },
+    refill() {
+      const k = kinds[toy.round % kinds.length]; top.color.set(k[0]); top.emissive.set(k[0]); base.color.set(k[1]); base.emissive.set(k[1]); fruit.color.set(k[2]); fruit.emissive.set(k[2]);
+      for (const c of wedges) if (!c.on) c.wait = .15 + c.i * .08;
+    },
+    step(h) {
+      for (const c of wedges) {
+        c.w.step(h); c.lean.step(h);
+        if (c.fall > 0) { c.fv -= 30 * h; c.fall += c.fv * h; if (c.fall <= 0) { c.fall = 0; c.w.v += 5; sound.plop(.8 + c.i * .05) } } // lands and shakes
+        if (!c.air) continue;
+        const b = c.berry.position; c.bv.y -= 15 * h; b.addScaledVector(c.bv, h);
+        const ground = (Math.hypot(b.x, b.z) < 1.9 ? TOP : 0) + .13;
+        if (b.y < ground && c.bv.y < 0) { b.y = ground; if (c.bv.y < -2.5) { c.bv.y *= -.4; c.bv.x *= .6; c.bv.z *= .6; sound.pat() } else c.air = false }
+      }
+    },
+    draw(dt) {
+      wow -= dt; face.set(wow > 0 ? 'wow' : toy.over > 0 ? 'glad' : 'up');
+      for (const c of wedges) {
+        if (c.pop > 0 && (c.pop -= dt) <= 0) { // gone: sprinkles and jelly beads fly out, and the berry rolls off on its own
+          c.pivot.visible = false; dir.set(Math.cos(c.f), 0, -Math.sin(c.f)); group.localToWorld(at.copy(dir).multiplyScalar(OUT).setY(TOP + .5)); dir.y = .4;
+          const k = kinds[toy.round % kinds.length]; spray(at, dir, [...candy, k[0]], 16, { long: 2.4, size: .05 }); spray(at, dir, [k[0], k[0], k[1]], 10);
+          group.add(c.berry); c.berry.position.set(Math.cos(c.f) * OUT, TOP + home.y, -Math.sin(c.f) * OUT); c.air = true; const far = rand(.8, 1.5); c.bv.set(Math.cos(c.f) * far, rand(3.5, 4.5), -Math.sin(c.f) * far); // it mostly stays on the plate
+        }
+        if (c.wait > 0 && (c.wait -= dt) <= 0) { // a new wedge drops into place from above
+          c.on = true; c.pop = 0; c.air = false; c.pivot.visible = true; c.pivot.add(c.berry); c.berry.position.copy(home); c.fall = 2.2; c.fv = 0;
+        }
+        const w = c.w.x, sq = c.pop > 0 ? .55 + c.pop / .08 * .45 : 1, wide = 1 + w * .14 + (1 - sq) * .3;
+        c.pivot.scale.set(wide, (1 - w * .28) * sq, wide); c.pivot.position.y = TOP + c.fall; c.pivot.rotation.set(0, (c.i + .5) * A, c.lean.x * .12);
+      }
+    },
+  };
+  return toy;
+}
+
+/* ---------- putting it together ---------- */
+
+const makers = { bloom: makeBloom, cake: makeCake, pad: makePad, eggs: makeEggs, roots: makeRoots, keys: makeKeys };
+// Inside an article the page shows the one toy its address names, and builds no other.
+const toys = embed ? [(makers[location.hash.slice(1)] ?? makeBloom)()] : Object.values(makers).map((make) => make());
+for (const t of toys) { t.root = new THREE.Group(); t.root.add(t.group); t.root.visible = false; t.show = new Spring(210, 17, 0); scene.add(t.root) }
+
+let now = toys[0], w = 1, h = 1; const angle = { cam: now.cam, y: now.lookY, side: now.side, tall: now.tall };
+function aim(cam, lookY, aspect, side, tall) {
+  // Keep the toy's own width and height in view, whatever the window's shape.
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), far = Math.max(tall / half, side / half / aspect);
+  camera.aspect = aspect; camera.position.set(0, lookY + Math.sin(cam) * far, Math.cos(cam) * far); camera.lookAt(0, lookY, 0); camera.updateProjectionMatrix();
+}
+
+const nav = document.querySelector('nav');
+const buttons = embed ? [] : toys.map((t) => {
+  const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; b.id = 'to-' + t.id;
+  c.width = c.height = 168; c.setAttribute('aria-hidden', 'true'); b.append(c, t.name); nav.append(b);
+  b.onclick = () => { pick(t); history.replaceState(null, '', '#' + t.id) };
+  return { b, c };
+});
+// Each button shows the toy itself, drawn once.
+renderer.setPixelRatio(1); renderer.setSize(168, 168, false); floor.visible = false;
+buttons.forEach(({ c }, i) => {
+  const t = toys[i]; t.root.visible = true; t.fit?.(1, true); t.draw(0, 0); aim(t.cam, t.lookY, 1, t.side, t.tall); camera.zoom = 1.12; camera.updateProjectionMatrix();
+  renderer.render(scene, camera); c.getContext('2d').drawImage(stage, 0, 0); t.root.visible = false;
+});
+camera.zoom = 1; floor.visible = true;
+
+function pick(t) {
+  if (t !== now) { now.up?.(); now.leave?.(); now.show.to = 0 }
+  now = t; t.root.visible = true; t.show.to = 1; if (calm) t.show.x = 1;
+  document.body.style.backgroundColor = `var(--${t.id})`; stage.setAttribute('aria-label', t.label);
+  buttons.forEach(({ b }, i) => b.setAttribute('aria-current', toys[i] === t)); showPips(); idle = 2.5;
+}
+let sharp = 2, slow = 0, count = 0; // lowered when frames come late; a phone saving power draws 30 a second, which is not late
+function resize() {
+  w = innerWidth; h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, sharp)); renderer.setSize(w, h, false);
+  for (const t of toys) t.fit?.(w / h);
+}
+
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(), ndc = new THREE.Vector2(), UP = V(0, 1, 0), FRONT = V(0, 0, 1);
+const ptr = {
+  set(e) { ndc.set(e.clientX / w * 2 - 1, 1 - e.clientY / h * 2); ray.setFromCamera(ndc, camera) },
+  on(z) { plane.set(FRONT, -z); return ray.ray.intersectPlane(plane, V()) ?? V() }, // where the pointer meets an upright plane
+  flat(y) { plane.set(UP, -y); return ray.ray.intersectPlane(plane, V()) ?? V() },  // or a level one
+  hit(o) { return ray.intersectObjects(o, false)[0] },
+};
+let held = null, idle = 2.5;
+// In an article a finger that lands on a toy played by taps may be about to scroll the page. Its touch waits:
+// it counts when the finger lifts, or as soon as it slides sideways, which is a sweep and never a scroll.
+let tap = null; const use = () => { ptr.set(tap); tap = null; now.down(ptr) };
+stage.addEventListener('pointerdown', (e) => {
+  if (held !== null) return; sound.wake(); held = e.pointerId; stage.setPointerCapture(e.pointerId); idle = 7;
+  if (embed && !now.drag && e.pointerType !== 'mouse') tap = { clientX: e.clientX, clientY: e.clientY }; else { ptr.set(e); now.down(ptr) }
+});
+stage.addEventListener('pointermove', (e) => {
+  if (held !== null && e.pointerId !== held) return;
+  if (tap) { const dx = Math.abs(e.clientX - tap.clientX), dy = Math.abs(e.clientY - tap.clientY); if (dx < 8 || dx < dy) return; use() }
+  const path = e.getCoalescedEvents?.() ?? [];
+  for (const s of path.length ? path : [e]) { ptr.set(s); now.move(ptr, held !== null) }
+  if (held !== null) idle = 7;
+});
+const lift = (e) => {
+  if (e.pointerId !== held) return; held = null;
+  if (e.type === 'pointerup') sound.wake(); // a lifted finger is what a phone takes as leave to play sound
+  if (tap) { if (e.type === 'pointerup') use(); else tap = null }
+  now.up();
+};
+// A toy that is dragged up and down keeps the finger that lands on it; a finger on the ground beside it scrolls the article.
+if (embed) stage.addEventListener('touchstart', (e) => {
+  if (!now.drag || !e.cancelable) return; ptr.set(e.changedTouches[0]);
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true }; // hidden parts hold no finger
+  if (ray.intersectObject(now.group, true).some((x) => shown(x.object))) e.preventDefault();
+}, { passive: false });
+stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
+
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const onStage = e.target === stage || e.target === document.body;
+  if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') return buttons[(toys.indexOf(now) + (e.code === 'ArrowRight' ? 1 : toys.length - 1)) % toys.length]?.b.click();
+  if (!onStage || e.repeat || !seen) return; // a toy scrolled out of sight leaves the keys to the article
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); sound.wake(); idle = 7; now.poke() } // one more unit
+  else if (now.type && /^(Key|Digit)/.test(e.code)) { sound.wake(); idle = 7; now.type(e.code) }
+  else if (e.code === 'KeyR') { sound.wake(); again(now) }
+});
+addEventListener('blur', () => now.leave?.());
+// Muting one toy mutes the others on the page, and is remembered.
+const mute = document.getElementById('sound'), MUTED = 'toys-muted';
+function setMute(m, keep) { mute.setAttribute('aria-pressed', m); sound.mute(m); if (keep) try { localStorage.setItem(MUTED, m ? '1' : '') } catch {} }
+mute.onclick = () => setMute(mute.getAttribute('aria-pressed') !== 'true', true);
+try { setMute(localStorage.getItem(MUTED) === '1') } catch {}
+addEventListener('storage', (e) => { if (e.key === MUTED) setMute(e.newValue === '1') });
+document.getElementById('again').onclick = () => { sound.wake(); again(now) };
+addEventListener('resize', resize); resize();
+const byHash = () => toys.find((t) => '#' + t.id === location.hash) ?? toys[0];
+addEventListener('hashchange', () => pick(byHash()));
+pick(byHash()); now.show.x = 1; Object.assign(angle, { cam: now.cam, y: now.lookY, side: now.side, tall: now.tall });
+
+// Nothing moves or is drawn while the toy is scrolled out of sight.
+let seen = true; new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting }).observe(stage);
+const LIFT = embed ? .12 : .3, ROOM = embed ? .9 : 1; // without the dock a toy sits lower and fills more of its frame
+const STEP = 1 / 240; let before = performance.now(), left = 0;
+function frame(ms) {
+  if (!seen) { before = ms; return requestAnimationFrame(frame) }
+  const gap = ms - before, dt = Math.min(.08, gap / 1000); before = ms; left += dt;
+  if (gap < 250) { slow += gap; if (++count === 45) { if (slow / count > 40 && sharp > 1) { sharp -= .5; resize() } slow = count = 0 } }
+  if (!calm && held === null && (idle -= dt) < 0) { idle = rand(3.5, 6); now.nudge() }
+  while (left > STEP) { left -= STEP; for (const t of toys) if (t.root.visible) { t.show.step(STEP); t.step(STEP) } }
+  const k = calm ? 1 : 1 - Math.exp(-dt * 9);
+  angle.cam = lerp(angle.cam, now.cam, k); angle.y = lerp(angle.y, now.lookY, k); angle.side = lerp(angle.side, now.side, k); angle.tall = lerp(angle.tall, now.tall, k);
+  for (const t of toys) {
+    if (t.over > 0 && (t.over -= dt) <= 0) again(t);
+    if (!t.root.visible) continue;
+    if (t !== now && t.show.x < .03) { t.root.visible = false; t.show.x = t.show.v = 0; continue }
+    const s = Math.max(.001, t.show.x); t.root.scale.setScalar(s); t.root.position.y = FLOOR * (1 - s); t.draw(dt, ms / 1000); // it grows from the floor
+  }
+  for (const b of bits) {
+    if (b.life <= 0) continue; b.life -= dt; b.v.y -= 12 * dt; b.v.multiplyScalar(1 - 1.2 * dt); b.m.position.addScaledVector(b.v, dt);
+    b.m.rotation.x += b.spin.x * dt; b.m.rotation.y += b.spin.y * dt; b.m.scale.setScalar(Math.min(1, b.life * 3)); b.m.visible = b.life > 0;
+  }
+  stepDrops(dt);
+  aim(angle.cam, angle.y - LIFT, w / h, angle.side, angle.tall * ROOM);
+  renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.toysReady = true;
+</script>
+</body>
+</html>
